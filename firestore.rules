@@ -1,0 +1,204 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function roomDoc(roomCode) {
+      return get(/databases/$(database)/documents/rooms/$(roomCode));
+    }
+
+    function isHostOrVip(roomData) {
+      return roomData.hostId == request.auth.uid
+        || (roomData.tvHostUid != null && roomData.tvHostUid == request.auth.uid)
+        || (roomData.vipUid != null && roomData.vipUid == request.auth.uid);
+    }
+
+    // Strict Liar's Dice bid progression validation (both standard & Perudo wild-1s rules)
+    function isValidBidIncrement(prevBid, nextBid, wildOnes) {
+      return nextBid != null
+        && nextBid.quantity is int
+        && nextBid.quantity >= 1
+        && nextBid.face is int
+        && nextBid.face >= 1
+        && nextBid.face <= 6
+        && (
+          prevBid == null
+          || (!wildOnes && (
+               nextBid.quantity > prevBid.quantity
+               || (nextBid.quantity == prevBid.quantity && nextBid.face > prevBid.face)
+             ))
+          || (wildOnes && (
+               (prevBid.face == 1 && nextBid.face == 1 && nextBid.quantity > prevBid.quantity)
+               || (prevBid.face == 1 && nextBid.face != 1 && nextBid.quantity >= prevBid.quantity * 2 + 1)
+               || (prevBid.face != 1 && nextBid.face == 1 && nextBid.quantity * 2 >= prevBid.quantity)
+               || (prevBid.face != 1 && nextBid.face != 1 && (
+                    nextBid.quantity > prevBid.quantity
+                    || (nextBid.quantity == prevBid.quantity && nextBid.face > prevBid.face)
+                  ))
+             ))
+        );
+    }
+
+    match /rooms/{roomCode} {
+      // Public room metadata is readable by signed-in TV stage and phones.
+      // Private dice are NEVER stored here during bidding; they live in privateHands/{uid}.
+      allow read: if isSignedIn();
+
+      // Creating a new lobby room (either as TV Host with empty players or Phone Host seated in players)
+      allow create: if isSignedIn()
+        && roomCode.matches('^[A-Z0-9]{4}$')
+        && request.resource.data.roomCode == roomCode
+        && request.resource.data.hostId == request.auth.uid
+        && request.resource.data.status == 'lobby'
+        && request.resource.data.revealedHands.size() == 0
+        && (
+          request.resource.data.tvHostUid == request.auth.uid
+          || request.auth.uid in request.resource.data.players
+        );
+
+      // Updating a room: strictly enforced by role, turn order, and game phase
+      allow update: if isSignedIn() && (
+        // 1. TV Host or VIP Host can manage lobby settings, start game, skip/kick AFK players, advance reveal, or rematch
+        isHostOrVip(resource.data)
+
+        // 2. Joining or leaving while in lobby (cannot mutate hostId, tvHostUid, status, or settings)
+        || (
+          resource.data.status == 'lobby'
+          && request.resource.data.status == 'lobby'
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.tvHostUid == resource.data.tvHostUid
+          && request.resource.data.settings == resource.data.settings
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['players', 'turnOrder', 'vipUid', 'stagePrompt', 'updatedAt', 'lastActionText'])
+        )
+
+        // 3. Active player marking their cup rolled during rolling phase
+        || (
+          resource.data.status == 'playing'
+          && resource.data.roundPhase == 'rolling'
+          && request.auth.uid in resource.data.players
+          && resource.data.players[request.auth.uid].diceCount > 0
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.status == 'playing'
+          && request.resource.data.roundNumber == resource.data.roundNumber
+          && request.resource.data.roundPhase in ['rolling', 'bidding']
+          && request.resource.data.revealedHands.size() == 0
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['players', 'roundPhase', 'stagePrompt', 'updatedAt', 'lastActionText'])
+        )
+
+        // 4. STRICT TURN & BID ENFORCEMENT during bidding:
+        //    ONLY currentTurnUid can place a validated higher bid OR call LIAR / SPOT ON
+        || (
+          resource.data.status == 'playing'
+          && resource.data.roundPhase == 'bidding'
+          && request.auth.uid == resource.data.currentTurnUid
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.status == 'playing'
+          && request.resource.data.roundNumber == resource.data.roundNumber
+          && (
+            // 4a. Placing a validated higher bid
+            (
+              request.resource.data.roundPhase == 'bidding'
+              && request.resource.data.currentBid.bidderUid == request.auth.uid
+              && isValidBidIncrement(
+                   resource.data.currentBid,
+                   request.resource.data.currentBid,
+                   resource.data.settings.wildOnes
+                 )
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly([
+                     'currentBid',
+                     'bidHistory',
+                     'currentTurnUid',
+                     'stagePrompt',
+                     'updatedAt',
+                     'lastActionText'
+                   ])
+            )
+            // 4b. Calling LIAR or SPOT ON (requires an existing bid; transitions to reveal)
+            || (
+              resource.data.currentBid != null
+              && request.resource.data.roundPhase == 'reveal'
+              && request.resource.data.challenge != null
+              && request.resource.data.challenge.challengerUid == request.auth.uid
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly([
+                     'roundPhase',
+                     'challenge',
+                     'revealedHands',
+                     'stagePrompt',
+                     'updatedAt',
+                     'lastActionText'
+                   ])
+            )
+          )
+        )
+
+        // 5. During REVEAL phase, each seated player copies ONLY their own private hand into public revealedHands
+        || (
+          resource.data.status == 'playing'
+          && resource.data.roundPhase == 'reveal'
+          && request.auth.uid in resource.data.players
+          && resource.data.players[request.auth.uid].diceCount > 0
+          && request.resource.data.hostId == resource.data.hostId
+          && request.resource.data.roundPhase == 'reveal'
+          && request.resource.data.roundNumber == resource.data.roundNumber
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['revealedHands', 'updatedAt'])
+          && request.resource.data.revealedHands.diff(resource.data.revealedHands).affectedKeys()
+               .hasOnly([request.auth.uid])
+          && request.resource.data.revealedHands[request.auth.uid].uid == request.auth.uid
+          && request.resource.data.revealedHands[request.auth.uid].roundNumber == resource.data.roundNumber
+          && request.resource.data.revealedHands[request.auth.uid].dice is list
+          && request.resource.data.revealedHands[request.auth.uid].dice.size()
+               == resource.data.players[request.auth.uid].diceCount
+        )
+
+        // 6. Challenger (or TV/VIP host via rule #1) can advance after reveal
+        || (
+          resource.data.status == 'playing'
+          && resource.data.roundPhase == 'reveal'
+          && resource.data.challenge != null
+          && request.auth.uid == resource.data.challenge.challengerUid
+          && request.resource.data.hostId == resource.data.hostId
+        )
+
+        // 7. Any seated player can update only their own connection status
+        || (
+          request.auth.uid in resource.data.players
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['players', 'updatedAt'])
+          && request.resource.data.players.diff(resource.data.players).affectedKeys()
+               .hasOnly([request.auth.uid])
+        )
+      );
+
+      allow delete: if isSignedIn() && isHostOrVip(resource.data);
+
+      // STRICT PRIVATE DICE CUPS:
+      // Players can ONLY read and write their own privateHands/{uid} document.
+      // No other player and NOT EVEN the TV host can read privateHands/{uid} during bidding.
+      match /privateHands/{handUid} {
+        allow read: if isSignedIn() && request.auth.uid == handUid;
+
+        allow create, update: if isSignedIn()
+          && request.auth.uid == handUid
+          && request.resource.data.uid == handUid
+          && roomDoc(roomCode).data.status == 'playing'
+          && roomDoc(roomCode).data.roundPhase == 'rolling'
+          && request.resource.data.roundNumber == roomDoc(roomCode).data.roundNumber
+          && request.resource.data.dice is list
+          && request.resource.data.dice.size() == roomDoc(roomCode).data.players[handUid].diceCount;
+
+        allow delete: if isSignedIn() && (
+          request.auth.uid == handUid
+          || isHostOrVip(roomDoc(roomCode).data)
+        );
+      }
+    }
+  }
+}

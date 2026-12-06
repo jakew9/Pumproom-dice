@@ -1,0 +1,623 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { GameTable } from "./components/GameTable";
+import { GamesHub } from "./components/GamesHub";
+import { LandingScreen } from "./components/LandingScreen";
+import { LobbyScreen } from "./components/LobbyScreen";
+import { RulesModal } from "./components/RulesModal";
+import { TvStage } from "./components/TvStage";
+import { WinnerScreen } from "./components/WinnerScreen";
+import { DEFAULT_SETTINGS, isRoomController, normalizeRoomCode } from "./game/rules";
+import { getRoomService, isFirebaseConfigured } from "./services";
+import { clearSession, loadSession, saveSession } from "./services/session";
+import type {
+  ChallengeType,
+  ClientRole,
+  DieFace,
+  GameSettings,
+  PlayerHand,
+  Room,
+  SessionInfo,
+} from "./types/game";
+
+type ActivePage = "hub" | "liars-dice";
+
+function getUrlParams(): { roomCode: string; role: ClientRole | null } {
+  if (typeof window === "undefined") return { roomCode: "", role: null };
+  const params = new URLSearchParams(window.location.search);
+  const roomCode = normalizeRoomCode(params.get("room") ?? "");
+  const rawRole = params.get("role");
+  const role: ClientRole | null =
+    rawRole === "tv" ? "tv" : rawRole === "player" ? "player" : null;
+  return { roomCode, role };
+}
+
+function getPageFromLocation(hasSavedSession: boolean): ActivePage {
+  if (typeof window === "undefined") return "hub";
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/liars-dice" || path.startsWith("/liars-dice/")) {
+    return "liars-dice";
+  }
+  const { roomCode, role } = getUrlParams();
+  if (roomCode || role === "tv" || hasSavedSession) {
+    return "liars-dice";
+  }
+  return "hub";
+}
+
+function updateUrlRoomState(roomCode: string | null, role?: ClientRole): void {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  url.pathname = "/liars-dice";
+  if (roomCode) {
+    url.searchParams.set("room", roomCode);
+    if (role === "tv") {
+      url.searchParams.set("role", "tv");
+    } else {
+      url.searchParams.delete("role");
+    }
+  } else {
+    url.searchParams.delete("room");
+    url.searchParams.delete("role");
+  }
+  window.history.replaceState({}, "", url.toString());
+}
+
+export function App() {
+  const initialUrl = useMemo(() => getUrlParams(), []);
+  const savedSession = useMemo(() => loadSession(), []);
+
+  const [activePage, setActivePage] = useState<ActivePage>(() =>
+    getPageFromLocation(Boolean(savedSession)),
+  );
+  const [joinCodePrefill, setJoinCodePrefill] = useState<string>(
+    initialUrl.roomCode,
+  );
+
+  const [mode, setMode] = useState<"firebase" | "demo">(
+    savedSession?.mode === "demo"
+      ? "demo"
+      : savedSession?.mode === "firebase" && isFirebaseConfigured
+        ? "firebase"
+        : isFirebaseConfigured
+          ? "firebase"
+          : "demo",
+  );
+
+  const [session, setSession] = useState<SessionInfo | null>(null);
+  const [room, setRoom] = useState<Room | null>(null);
+  const [myPrivateHand, setMyPrivateHand] = useState<PlayerHand | null>(null);
+  const [reconnecting, setReconnecting] = useState<boolean>(
+    Boolean(savedSession) || Boolean(initialUrl.role === "tv" && initialUrl.roomCode),
+  );
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
+
+  const service = useMemo(() => getRoomService(mode), [mode]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const next = getUrlParams();
+      setJoinCodePrefill(next.roomCode);
+      setActivePage(getPageFromLocation(false));
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  const navigateToHub = useCallback(() => {
+    setError(null);
+    setJoinCodePrefill("");
+    setActivePage("hub");
+    if (typeof window !== "undefined") {
+      window.history.pushState({}, "", "/");
+    }
+  }, []);
+
+  const navigateToLiarsDice = useCallback((prefillCode?: string) => {
+    const clean = prefillCode ? normalizeRoomCode(prefillCode) : "";
+    setError(null);
+    setJoinCodePrefill(clean);
+    setActivePage("liars-dice");
+    if (typeof window !== "undefined") {
+      const nextUrl = clean ? `/liars-dice?room=${clean}` : "/liars-dice";
+      window.history.pushState({}, "", nextUrl);
+    }
+  }, []);
+
+  // Seamless reconnect on page refresh (both TV Stage and Phone Controller)
+  // OR direct ?room=CODE&role=tv launch!
+  useEffect(() => {
+    let cancelled = false;
+    const stored = loadSession();
+
+    // Case 1: Explicit TV link ?room=CODE&role=tv (either fresh cast or refresh)
+    if (initialUrl.role === "tv" && initialUrl.roomCode.length === 4) {
+      const tvMode =
+        stored && stored.roomCode === initialUrl.roomCode
+          ? stored.mode
+          : isFirebaseConfigured
+            ? "firebase"
+            : "demo";
+      const svc = getRoomService(tvMode);
+      (async () => {
+        try {
+          const result = await svc.joinAsTv(
+            initialUrl.roomCode,
+            stored?.role === "tv" && stored.roomCode === initialUrl.roomCode
+              ? stored.uid
+              : undefined,
+          );
+          if (cancelled) return;
+          const nextSession: SessionInfo = {
+            uid: result.uid,
+            roomCode: result.roomCode,
+            playerName: "TV Stage",
+            mode: tvMode,
+            role: "tv",
+          };
+          saveSession(nextSession);
+          setMode(tvMode);
+          setSession(nextSession);
+          setActivePage("liars-dice");
+          updateUrlRoomState(result.roomCode, "tv");
+        } catch (err) {
+          if (!cancelled) {
+            setError(
+              err instanceof Error ? err.message : "Could not attach TV stage.",
+            );
+          }
+        } finally {
+          if (!cancelled) setReconnecting(false);
+        }
+      })();
+
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    // Case 2: Reconnect saved session from sessionStorage
+    if (!stored) {
+      setReconnecting(false);
+      return;
+    }
+
+    // If the user explicitly clicked a different ?room=CODE invite link, skip old session
+    if (initialUrl.roomCode && initialUrl.roomCode !== stored.roomCode) {
+      clearSession();
+      setReconnecting(false);
+      return;
+    }
+
+    if (stored.mode === "firebase" && !isFirebaseConfigured) {
+      clearSession();
+      setReconnecting(false);
+      return;
+    }
+
+    const svc = getRoomService(stored.mode);
+    (async () => {
+      try {
+        const result =
+          stored.role === "tv"
+            ? await svc.joinAsTv(stored.roomCode, stored.uid)
+            : await svc.joinRoom(stored.roomCode, stored.playerName, stored.uid);
+        if (cancelled) return;
+        const nextSession: SessionInfo = {
+          uid: result.uid,
+          roomCode: result.roomCode,
+          playerName: stored.playerName,
+          mode: stored.mode,
+          role: stored.role,
+        };
+        saveSession(nextSession);
+        setMode(stored.mode);
+        setSession(nextSession);
+        setActivePage("liars-dice");
+        updateUrlRoomState(result.roomCode, stored.role);
+      } catch {
+        if (!cancelled) {
+          clearSession();
+        }
+      } finally {
+        if (!cancelled) {
+          setReconnecting(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialUrl.roomCode, initialUrl.role]);
+
+  // Subscribe to public room document (used by both TV Stage & Phone Controller)
+  useEffect(() => {
+    if (!session) {
+      setRoom(null);
+      setMyPrivateHand(null);
+      return;
+    }
+
+    const svc = getRoomService(session.mode);
+    const unsub = svc.subscribeRoom(
+      session.roomCode,
+      (nextRoom) => {
+        if (!nextRoom) {
+          clearSession();
+          setSession(null);
+          setRoom(null);
+          setMyPrivateHand(null);
+          setError("That room was closed.");
+          updateUrlRoomState(null);
+          return;
+        }
+        // If phone player was removed in lobby, return to landing
+        if (session.role === "player" && !nextRoom.players[session.uid]) {
+          clearSession();
+          setSession(null);
+          setRoom(null);
+          setMyPrivateHand(null);
+          setError("You were removed from the room.");
+          updateUrlRoomState(null);
+          return;
+        }
+        setRoom(nextRoom);
+      },
+      (err) => {
+        setError(err.message || "Lost connection to room.");
+      },
+    );
+
+    return unsub;
+  }, [session]);
+
+  // STRICT PRIVACY: Only Phone Controllers subscribe to their OWN privateHands/{uid}.
+  // The TV Stage NEVER subscribes to privateHands.
+  useEffect(() => {
+    if (!session || session.role !== "player" || !room || room.status === "lobby") {
+      setMyPrivateHand(null);
+      return;
+    }
+
+    const svc = getRoomService(session.mode);
+    const unsub = svc.subscribeMyPrivateHand(
+      session.roomCode,
+      session.uid,
+      (hand) => setMyPrivateHand(hand),
+      () => {
+        // Ignore transient permission transitions
+      },
+    );
+
+    return unsub;
+  }, [session, room?.roomCode, room?.status]);
+
+  // Auto-copy private hand to public room.revealedHands ONLY when roundPhase === "reveal"
+  useEffect(() => {
+    if (
+      !session ||
+      session.role !== "player" ||
+      !room ||
+      room.status !== "playing" ||
+      room.roundPhase !== "reveal"
+    ) {
+      return;
+    }
+
+    const me = room.players[session.uid];
+    if (!me || me.diceCount <= 0) return;
+
+    const alreadyPublished =
+      room.revealedHands?.[session.uid]?.roundNumber === room.roundNumber;
+    if (alreadyPublished) return;
+
+    const svc = getRoomService(session.mode);
+    void svc.publishMyRevealedHand(session.roomCode, session.uid).catch(() => {
+      // Retry will trigger automatically on next snapshot if needed
+    });
+  }, [
+    session,
+    room?.roomCode,
+    room?.status,
+    room?.roundPhase,
+    room?.roundNumber,
+    room?.revealedHands,
+    room?.players,
+  ]);
+
+  // Presence updates for phone controllers
+  useEffect(() => {
+    if (!session || session.role !== "player") return;
+    const svc = getRoomService(session.mode);
+
+    const handleVisibility = () => {
+      void svc.setConnected(
+        session.roomCode,
+        session.uid,
+        document.visibilityState === "visible",
+      );
+    };
+
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [session]);
+
+  const runAction = useCallback(async (fn: () => Promise<void>) => {
+    setError(null);
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const handleHostOnTv = async () => {
+    await runAction(async () => {
+      const { roomCode, uid } = await service.createTvRoom();
+      const nextSession: SessionInfo = {
+        uid,
+        roomCode,
+        playerName: "TV Stage",
+        mode: service.mode,
+        role: "tv",
+      };
+      saveSession(nextSession);
+      setSession(nextSession);
+      updateUrlRoomState(roomCode, "tv");
+    });
+  };
+
+  const handleCreateRoom = async (playerName: string) => {
+    await runAction(async () => {
+      const { roomCode, uid } = await service.createRoom(playerName);
+      const nextSession: SessionInfo = {
+        uid,
+        roomCode,
+        playerName,
+        mode: service.mode,
+        role: "player",
+      };
+      saveSession(nextSession);
+      setSession(nextSession);
+      updateUrlRoomState(roomCode, "player");
+    });
+  };
+
+  const handleJoinRoom = async (roomCode: string, playerName: string) => {
+    await runAction(async () => {
+      const { roomCode: joinedCode, uid } = await service.joinRoom(
+        roomCode,
+        playerName,
+      );
+      const nextSession: SessionInfo = {
+        uid,
+        roomCode: joinedCode,
+        playerName,
+        mode: service.mode,
+        role: "player",
+      };
+      saveSession(nextSession);
+      setSession(nextSession);
+      updateUrlRoomState(joinedCode, "player");
+    });
+  };
+
+  const handleLeaveRoom = async () => {
+    if (!session) return;
+    const svc = getRoomService(session.mode);
+    const { roomCode, uid } = session;
+    clearSession();
+    setSession(null);
+    setRoom(null);
+    setMyPrivateHand(null);
+    updateUrlRoomState(null);
+    try {
+      await svc.leaveRoom(roomCode, uid);
+    } catch {
+      // Already navigated out
+    }
+  };
+
+  const activeService = session ? getRoomService(session.mode) : service;
+
+  return (
+    <div className="relative min-h-[100dvh] bg-studio-bg text-[#f3f6fc]">
+      <div className="studio-backdrop" aria-hidden="true">
+        <div className="studio-glow-amber" />
+        <div className="studio-glow-cyan" />
+      </div>
+
+      {/* Floating Error Toast inside room views */}
+      {session && error && (
+        <div className="fixed top-3 inset-x-4 z-40 max-w-md mx-auto">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-950/90 backdrop-blur-md px-4 py-2.5 text-xs text-red-100 shadow-lg">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="font-mono text-[10px] uppercase text-red-300 hover:text-white"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {reconnecting ? (
+        <div className="relative z-10 flex min-h-[100dvh] items-center justify-center px-4">
+          <div className="rounded-2xl border border-white/10 bg-studio-card px-6 py-5 text-center shadow-studio">
+            <p className="font-display text-lg font-bold text-white">
+              Reconnecting to Table...
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              Restoring your seat and dice cup
+            </p>
+          </div>
+        </div>
+      ) : !session || !room ? (
+        activePage === "hub" ? (
+          <GamesHub
+            firebaseAvailable={isFirebaseConfigured}
+            onPlayLiarsDice={navigateToLiarsDice}
+          />
+        ) : (
+          <LandingScreen
+            initialJoinCode={joinCodePrefill}
+            initialName={
+              savedSession?.role === "player" ? savedSession.playerName : ""
+            }
+            mode={mode}
+            firebaseAvailable={isFirebaseConfigured}
+            onModeChange={(nextMode) => {
+              setError(null);
+              setMode(nextMode);
+            }}
+            onHostOnTv={handleHostOnTv}
+            onCreateRoom={handleCreateRoom}
+            onJoinRoom={handleJoinRoom}
+            onBackToHub={navigateToHub}
+            error={error}
+            busy={busy}
+          />
+        )
+      ) : session.role === "tv" ? (
+        /* STRICT 16:9 TV HOST STAGE VIEW */
+        <TvStage
+          room={room}
+          mode={session.mode}
+          canControl={isRoomController(room, session.uid)}
+          onStartGame={() =>
+            runAction(() => activeService.startGame(room.roomCode, session.uid))
+          }
+          onUpdateSettings={(settings: GameSettings) =>
+            runAction(() =>
+              activeService.updateSettings(room.roomCode, session.uid, settings),
+            )
+          }
+          onAddBot={
+            activeService.addBot
+              ? () =>
+                  runAction(() =>
+                    activeService.addBot!(room.roomCode, session.uid),
+                  )
+              : undefined
+          }
+          onKickPlayer={(targetUid) =>
+            runAction(() =>
+              activeService.kickPlayer(room.roomCode, session.uid, targetUid),
+            )
+          }
+          onSkipAfkTurn={() =>
+            runAction(() => activeService.skipAfkTurn(room.roomCode, session.uid))
+          }
+          onAdvanceAfterReveal={() =>
+            runAction(() =>
+              activeService.advanceAfterReveal(room.roomCode, session.uid),
+            )
+          }
+          onPlayAgain={() =>
+            runAction(() => activeService.playAgain(room.roomCode, session.uid))
+          }
+          onExitTv={handleLeaveRoom}
+          onOpenRules={() => setRulesOpen(true)}
+          busy={busy}
+        />
+      ) : room.status === "lobby" ? (
+        /* PHONE CONTROLLER: LOBBY */
+        <LobbyScreen
+          room={room}
+          uid={session.uid}
+          mode={session.mode}
+          onStartGame={() =>
+            runAction(() => activeService.startGame(room.roomCode, session.uid))
+          }
+          onLeaveRoom={handleLeaveRoom}
+          onKickPlayer={(targetUid) =>
+            runAction(() =>
+              activeService.kickPlayer(room.roomCode, session.uid, targetUid),
+            )
+          }
+          onUpdateSettings={(settings: GameSettings) =>
+            runAction(() =>
+              activeService.updateSettings(room.roomCode, session.uid, settings),
+            )
+          }
+          onAddBot={
+            activeService.addBot
+              ? () =>
+                  runAction(() =>
+                    activeService.addBot!(room.roomCode, session.uid),
+                  )
+              : undefined
+          }
+          onOpenRules={() => setRulesOpen(true)}
+          busy={busy}
+        />
+      ) : room.status === "finished" ? (
+        /* PHONE CONTROLLER: MATCH COMPLETE */
+        <WinnerScreen
+          room={room}
+          uid={session.uid}
+          onPlayAgain={() =>
+            runAction(() => activeService.playAgain(room.roomCode, session.uid))
+          }
+          onLeaveRoom={handleLeaveRoom}
+          busy={busy}
+        />
+      ) : (
+        /* PHONE CONTROLLER: ACTIVE GAMEPLAY */
+        <GameTable
+          room={room}
+          myHand={myPrivateHand}
+          uid={session.uid}
+          onRollMyCup={() =>
+            runAction(async () => {
+              await activeService.rollMyCup(room.roomCode, session.uid);
+            })
+          }
+          onPlaceBid={(quantity: number, face: DieFace) =>
+            runAction(() =>
+              activeService.placeBid(room.roomCode, session.uid, quantity, face),
+            )
+          }
+          onChallenge={(type: ChallengeType) =>
+            runAction(() =>
+              activeService.callChallenge(room.roomCode, session.uid, type),
+            )
+          }
+          onAdvanceAfterReveal={() =>
+            runAction(() =>
+              activeService.advanceAfterReveal(room.roomCode, session.uid),
+            )
+          }
+          onSkipAfkTurn={() =>
+            runAction(() => activeService.skipAfkTurn(room.roomCode, session.uid))
+          }
+          onKickPlayer={(targetUid) =>
+            runAction(() =>
+              activeService.kickPlayer(room.roomCode, session.uid, targetUid),
+            )
+          }
+          onLeaveRoom={handleLeaveRoom}
+          onOpenRules={() => setRulesOpen(true)}
+          busy={busy}
+        />
+      )}
+
+      <RulesModal
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        settings={room?.settings ?? DEFAULT_SETTINGS}
+      />
+    </div>
+  );
+}
+
+export default App;
