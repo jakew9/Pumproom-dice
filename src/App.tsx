@@ -3,6 +3,7 @@ import { GameTable } from "./components/GameTable";
 import { GamesHub } from "./components/GamesHub";
 import { LandingScreen } from "./components/LandingScreen";
 import { LobbyScreen } from "./components/LobbyScreen";
+import { PirateBackdrop } from "./components/PirateUi";
 import { RulesModal } from "./components/RulesModal";
 import { TvStage } from "./components/TvStage";
 import { WinnerScreen } from "./components/WinnerScreen";
@@ -467,18 +468,39 @@ export function App() {
   };
 
   const activeService = session ? getRoomService(session.mode) : service;
+  const isPirateTheme = activePage === "liars-dice" || Boolean(session);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    document.documentElement.classList.toggle("theme-pirate", isPirateTheme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", isPirateTheme ? "#060b0a" : "#080a0f");
+    }
+    return () => {
+      document.documentElement.classList.remove("theme-pirate");
+    };
+  }, [isPirateTheme]);
 
   return (
-    <div className="relative min-h-[100dvh] bg-studio-bg text-[#f3f6fc]">
-      <div className="studio-backdrop" aria-hidden="true">
-        <div className="studio-glow-amber" />
-        <div className="studio-glow-cyan" />
-      </div>
+    <div
+      className={`relative min-h-[100dvh] bg-studio-bg ${
+        isPirateTheme ? "theme-pirate text-parchment" : "text-[#f3f6fc]"
+      }`}
+    >
+      {isPirateTheme ? (
+        <PirateBackdrop variant={session?.role === "tv" ? "cabin" : "sea"} />
+      ) : (
+        <div className="studio-backdrop" aria-hidden="true">
+          <div className="studio-glow-amber" />
+          <div className="studio-glow-cyan" />
+        </div>
+      )}
 
       {/* Floating Error Toast inside room views */}
       {session && error && (
         <div className="fixed top-3 inset-x-4 z-40 max-w-md mx-auto">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/40 bg-red-950/90 backdrop-blur-md px-4 py-2.5 text-xs text-red-100 shadow-lg">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/45 bg-[#2a0710]/95 backdrop-blur-md px-4 py-2.5 text-xs text-red-100 shadow-lg">
             <span>{error}</span>
             <button
               type="button"
@@ -493,12 +515,12 @@ export function App() {
 
       {reconnecting ? (
         <div className="relative z-10 flex min-h-[100dvh] items-center justify-center px-4">
-          <div className="rounded-2xl border border-white/10 bg-studio-card px-6 py-5 text-center shadow-studio">
-            <p className="font-display text-lg font-bold text-white">
-              Reconnecting to Table...
+          <div className="driftwood-card rounded-2xl px-7 py-6 text-center">
+            <p className="font-pirate text-2xl gold-leaf">
+              Reboardin&apos; the Ship...
             </p>
-            <p className="mt-1 text-xs text-slate-400">
-              Restoring your seat and dice cup
+            <p className="mt-1 text-xs text-slate-300">
+              Summonin&apos; yer seat and cursed bone cup
             </p>
           </div>
         </div>

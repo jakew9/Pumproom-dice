@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { isRoomController } from "../game/rules";
 import type { GameSettings, Room } from "../types/game";
+import { RoomMedallion } from "./PirateUi";
 
 interface LobbyScreenProps {
   room: Room;
@@ -80,8 +81,8 @@ export function LobbyScreen({
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
       try {
         await navigator.share({
-          title: `Join Liar's Dice · Room ${room.roomCode}`,
-          text: `Tap to join my Liar's Dice table (Code: ${room.roomCode})`,
+          title: `Join Liar's Dice · Ship ${room.roomCode}`,
+          text: `Board my Liar's Dice table (Seal: ${room.roomCode})`,
           url: shareUrl,
         });
         return;
@@ -101,74 +102,78 @@ export function LobbyScreen({
         <button
           type="button"
           onClick={onLeaveRoom}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-studio-card px-3 py-2 text-xs font-medium text-slate-300 hover:text-white hover:border-white/20"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a3833] bg-studio-card/90 px-3 py-2 text-xs font-medium text-parchment hover:border-amber-400/40"
         >
-          <LogOut className="w-3.5 h-3.5" /> Leave
+          <LogOut className="w-3.5 h-3.5 text-slate-400" /> Abandon
         </button>
 
-        <span className="font-mono text-[11px] uppercase tracking-widest text-slate-400">
-          {mode === "demo" ? "Demo Lobby" : "Live Lobby"}
+        <span className="font-mono text-[11px] uppercase tracking-widest text-sky-300/80">
+          {mode === "demo" ? "Ghost Deck" : "Harbor Lobby"}
         </span>
 
         <button
           type="button"
           onClick={onOpenRules}
-          className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-studio-card px-3 py-2 text-xs font-medium text-slate-300 hover:text-white"
+          className="inline-flex items-center gap-1 rounded-xl border border-[#2a3833] bg-studio-card/90 px-3 py-2 text-xs font-medium text-parchment hover:border-amber-400/40"
         >
-          <HelpCircle className="w-3.5 h-3.5 text-amber-400" /> Rules
+          <HelpCircle className="w-3.5 h-3.5 text-amber-400" /> Code
         </button>
       </header>
 
-      {/* Room Code + QR Card */}
-      <section className="rounded-2xl border border-white/10 bg-studio-card p-5 shadow-studio mb-4">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
-              Room Code
-            </p>
-            <button
-              type="button"
-              onClick={() => copyText(room.roomCode, "code")}
-              className="mt-1 inline-flex items-center gap-2.5 group"
-              title="Tap to copy room code"
-            >
-              <span className="font-mono text-4xl font-bold tracking-[0.22em] text-amber-400">
-                {room.roomCode}
-              </span>
-              <span className="rounded-lg bg-white/5 p-1.5 text-slate-400 group-hover:text-white">
+      {/* Aztec Seal Room Code + Parchment Treasure Chart QR */}
+      <section className="driftwood-card rounded-2xl p-5 mb-4">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => copyText(room.roomCode, "code")}
+            className="inline-flex items-center gap-3.5 text-left group"
+            title="Tap to copy ship code"
+          >
+            <RoomMedallion code={room.roomCode} size="md" label={`Room code ${room.roomCode}`} />
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-slate-400">
+                Aztec Ship Seal
+              </p>
+              <span className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-amber-300 group-hover:text-amber-200">
                 {copiedCode ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" /> Seal Copied
+                  </>
                 ) : (
-                  <Copy className="w-4 h-4" />
+                  <>
+                    <Copy className="w-3.5 h-3.5" /> Tap seal to copy
+                  </>
                 )}
               </span>
-            </button>
-          </div>
+            </div>
+          </button>
 
           <button
             type="button"
             onClick={() => setShowQr((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-studio-elevated px-3 py-2 text-xs font-medium text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a3833] bg-studio-elevated px-3 py-2 text-xs font-medium text-parchment hover:border-amber-400/40"
           >
             <QrCode className="w-3.5 h-3.5 text-amber-400" />
-            {showQr ? "Hide QR" : "Show QR"}
+            {showQr ? "Hide Chart" : "Show Chart"}
           </button>
         </div>
 
         {showQr && (
           <div className="mt-4 flex flex-col items-center">
-            <div className="rounded-2xl bg-white p-3.5 shadow-lg">
-              <QRCodeSVG
-                value={shareUrl}
-                size={168}
-                level="M"
-                bgColor="#ffffff"
-                fgColor="#080a0f"
-              />
+            <div className="parchment rounded-2xl p-3.5">
+              <div className="rounded-xl bg-white p-2 shadow-inner">
+                <QRCodeSVG
+                  value={shareUrl}
+                  size={160}
+                  level="M"
+                  bgColor="#ffffff"
+                  fgColor="#1f1408"
+                />
+              </div>
+              <p className="mt-2 font-display text-[10px] font-bold uppercase tracking-[0.18em] ink-soft text-center">
+                Scan chart to board ship
+              </p>
             </div>
-            <p className="mt-2.5 text-xs text-slate-400 text-center">
-              Scan with any phone camera to join in one tap
-            </p>
           </div>
         )}
 
@@ -176,19 +181,19 @@ export function LobbyScreen({
           <button
             type="button"
             onClick={handleShare}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 py-2.5 px-3 text-xs font-semibold text-white hover:bg-white/15 active:scale-[0.98] transition"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 active:scale-[0.98] transition"
           >
             <Share2 className="w-3.5 h-3.5 text-amber-400" />
-            Share Invite
+            Send Parley
           </button>
           <button
             type="button"
             onClick={() => copyText(shareUrl, "link")}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-studio-elevated py-2.5 px-3 text-xs font-semibold text-slate-200 hover:border-white/20 active:scale-[0.98] transition"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#2b3a35] bg-studio-elevated py-2.5 px-3 text-xs font-semibold text-parchment hover:border-amber-400/35 active:scale-[0.98] transition"
           >
             {copiedLink ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-400" /> Link Copied
+                <Check className="w-3.5 h-3.5 text-emerald-400" /> Chart Copied
               </>
             ) : (
               <>
@@ -203,21 +208,21 @@ export function LobbyScreen({
             href={tvUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 transition"
+            className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 transition"
           >
             <Monitor className="w-3.5 h-3.5 text-amber-400" />
-            Open 16:9 TV Stage in New Window
+            Open 16:9 Captain&apos;s Cabin TV in New Window
           </a>
         )}
       </section>
 
-      {/* Players List */}
-      <section className="rounded-2xl border border-white/10 bg-studio-card p-4 mb-4">
+      {/* Crew List */}
+      <section className="driftwood-card rounded-2xl p-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-amber-400" />
-            <h2 className="font-display text-sm font-bold text-white">
-              Players ({players.length}/8)
+            <h2 className="font-display text-sm font-bold text-parchment">
+              Crew Aboard ({players.length}/8)
             </h2>
           </div>
 
@@ -226,7 +231,7 @@ export function LobbyScreen({
               type="button"
               disabled={busy}
               onClick={onAddBot}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 disabled:opacity-40 active:scale-[0.98] transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/40 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-40 active:scale-[0.98] transition"
             >
               <Bot className="w-3.5 h-3.5" /> + Add Computer
             </button>
@@ -240,31 +245,31 @@ export function LobbyScreen({
             return (
               <li
                 key={p.uid}
-                className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 ${
-                  isMe
-                    ? "border-amber-500/35 bg-amber-500/10"
-                    : "border-white/5 bg-studio-elevated"
+                className={`nameplate flex items-center justify-between rounded-xl px-3.5 py-2.5 ${
+                  isMe ? "nameplate-active" : ""
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
-                      p.isConnected ? "bg-emerald-400" : "bg-slate-600"
+                      p.isConnected
+                        ? "bg-sky-400 shadow-[0_0_8px_rgba(45,212,191,0.75)]"
+                        : "bg-slate-600"
                     }`}
                   />
-                  <span className="truncate font-medium text-sm text-white">
+                  <span className="truncate font-medium text-sm text-parchment">
                     {p.name}
                     {isMe && (
-                      <span className="ml-1.5 text-xs text-amber-400">(You)</span>
+                      <span className="ml-1.5 text-xs text-amber-400">(Ye)</span>
                     )}
                   </span>
                   {isPlayerVip && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-300">
-                      <Crown className="w-2.5 h-2.5" /> VIP
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-amber-300">
+                      <Crown className="w-2.5 h-2.5" /> CAPTAIN
                     </span>
                   )}
                   {p.isBot && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-sky-300">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 border border-sky-400/30 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-sky-300">
                       <Bot className="w-2.5 h-2.5" /> CPU
                     </span>
                   )}
@@ -281,7 +286,7 @@ export function LobbyScreen({
                       type="button"
                       onClick={() => onKickPlayer(p.uid)}
                       className="rounded-lg p-1.5 text-slate-500 hover:bg-red-500/15 hover:text-red-400 transition"
-                      title={`Remove ${p.name}`}
+                      title={`Walk the plank: ${p.name}`}
                       aria-label={`Remove ${p.name}`}
                     >
                       <UserX className="w-4 h-4" />
@@ -294,20 +299,23 @@ export function LobbyScreen({
         </ul>
       </section>
 
-      {/* House Rules / Settings */}
-      <section className="rounded-2xl border border-white/10 bg-studio-card p-4">
-        <h2 className="font-display text-sm font-bold text-white mb-3">
-          Table Rules {!isHost && <span className="text-xs font-normal text-slate-400">(Host controls)</span>}
+      {/* Ship's Articles / Settings */}
+      <section className="driftwood-card rounded-2xl p-4">
+        <h2 className="font-display text-sm font-bold text-parchment mb-3">
+          Ship&apos;s Articles{" "}
+          {!isHost && (
+            <span className="text-xs font-normal text-slate-400">(Captain&apos;s command)</span>
+          )}
         </h2>
 
         <div className="space-y-3">
           {/* Starting Dice */}
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-slate-200">Starting Dice</p>
-              <p className="text-[11px] text-slate-400">Dice under each player&apos;s cup</p>
+              <p className="text-sm font-medium text-parchment">Starting Bones</p>
+              <p className="text-[11px] text-slate-400">Bones rattled beneath each cup</p>
             </div>
-            <div className="inline-flex rounded-xl bg-studio-elevated p-1 border border-white/5">
+            <div className="inline-flex rounded-xl bg-studio-elevated p-1 border border-[#25332e]">
               {([3, 5, 6] as const).map((count) => (
                 <button
                   key={count}
@@ -319,7 +327,7 @@ export function LobbyScreen({
                   className={`px-3 py-1 rounded-lg font-mono text-xs font-bold transition ${
                     room.settings.startingDice === count
                       ? "bg-amber-500 text-slate-950"
-                      : "text-slate-400 hover:text-white disabled:opacity-60"
+                      : "text-slate-400 hover:text-parchment disabled:opacity-60"
                   }`}
                 >
                   {count}
@@ -331,9 +339,9 @@ export function LobbyScreen({
           {/* Wild Ones */}
           <div className="flex items-center justify-between pt-2 border-t border-white/5">
             <div>
-              <p className="text-sm font-medium text-slate-200">Wild Ones (1s)</p>
+              <p className="text-sm font-medium text-parchment">Cursed Ones (1s Wild)</p>
               <p className="text-[11px] text-slate-400">
-                1s count as any face; halve qty to bid 1s
+                1s count as any face; halve qty to wager 1s
               </p>
             </div>
             <button
@@ -347,7 +355,7 @@ export function LobbyScreen({
               }
               className={`rounded-full px-3 py-1 font-mono text-xs font-bold transition ${
                 room.settings.wildOnes
-                  ? "bg-amber-500/20 text-amber-300 border border-amber-500/40"
+                  ? "bg-sky-500/20 text-sky-300 border border-sky-400/50"
                   : "bg-white/5 text-slate-400 border border-white/10"
               }`}
             >
@@ -358,9 +366,9 @@ export function LobbyScreen({
           {/* Spot On */}
           <div className="flex items-center justify-between pt-2 border-t border-white/5">
             <div>
-              <p className="text-sm font-medium text-slate-200">Spot On Calls</p>
+              <p className="text-sm font-medium text-parchment">Spot On Calls</p>
               <p className="text-[11px] text-slate-400">
-                Exact count match wins +1 die back
+                Exact count wins +1 cursed bone back
               </p>
             </div>
             <button
@@ -374,7 +382,7 @@ export function LobbyScreen({
               }
               className={`rounded-full px-3 py-1 font-mono text-xs font-bold transition ${
                 room.settings.allowSpotOn
-                  ? "bg-sky-500/20 text-sky-300 border border-sky-500/40"
+                  ? "bg-sky-500/20 text-sky-300 border border-sky-400/50"
                   : "bg-white/5 text-slate-400 border border-white/10"
               }`}
             >
@@ -385,27 +393,27 @@ export function LobbyScreen({
       </section>
 
       {/* Pinned Bottom Start Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-studio-bg/95 backdrop-blur-md px-4 pt-3 safe-bottom">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#25332e] bg-[#060b0a]/95 backdrop-blur-md px-4 pt-3 safe-bottom">
         <div className="max-w-md mx-auto">
           {isHost ? (
             <button
               type="button"
               disabled={!canStart}
               onClick={onStartGame}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-4 font-display text-lg font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-40 disabled:shadow-none active:scale-[0.99] transition"
+              className="gold-button w-full inline-flex items-center justify-center gap-2 rounded-2xl py-4 font-display text-lg font-bold disabled:opacity-40 disabled:shadow-none active:scale-[0.99] transition"
             >
               <Play className="w-5 h-5 fill-current" />
               {players.length < 2
                 ? "Add a Computer or Wait for 2+ Players"
-                : `Start Game (${players.length} Players)`}
+                : `Hoist Anchor (${players.length} Players)`}
             </button>
           ) : (
-            <div className="w-full rounded-2xl border border-white/10 bg-studio-card py-4 text-center text-sm font-medium text-slate-300">
-              Waiting for{" "}
+            <div className="driftwood-card w-full rounded-2xl py-4 text-center text-sm font-medium text-slate-300">
+              Awaitin&apos;{" "}
               <span className="text-amber-400 font-semibold">
-                {room.vipUid ? room.players[room.vipUid]?.name ?? "VIP Host" : "TV Host"}
+                {room.vipUid ? room.players[room.vipUid]?.name ?? "Captain" : "TV Host"}
               </span>{" "}
-              to start the game...
+              to weigh anchor...
             </div>
           )}
         </div>

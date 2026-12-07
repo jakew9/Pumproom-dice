@@ -1,6 +1,7 @@
 import { Crown, LogOut, RotateCcw, Trophy } from "lucide-react";
 import { isRoomController } from "../game/rules";
 import type { Room } from "../types/game";
+import { RoomMedallion } from "./PirateUi";
 
 interface WinnerScreenProps {
   room: Room;
@@ -28,27 +29,28 @@ export function WinnerScreen({
 
   return (
     <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-center max-w-md mx-auto px-4 py-8">
-      <div className="w-full rounded-3xl border border-amber-500/35 bg-studio-card p-6 text-center shadow-studio space-y-6">
-        <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/20 border border-amber-400/40 text-amber-400 shadow-glow">
+      <div className="driftwood-card !border-amber-500/45 w-full rounded-3xl p-6 text-center space-y-6">
+        <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/20 border border-amber-400/50 text-amber-400 shadow-glow">
           <Trophy className="w-8 h-8" />
         </div>
 
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.25em] text-amber-400">
-            {iWon ? "Victory!" : "Match Complete"}
+            {iWon ? "Master of the Chest!" : "Voyage Complete"}
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold text-white">
-            {winner?.name ?? "Champion"} Wins!
+          <h1 className="mt-1 font-pirate text-4xl gold-leaf">
+            {winner?.name ?? "Champion"} Claims the Gold!
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Last cup standing in Room {room.roomCode}
-          </p>
+          <div className="mt-2 flex items-center justify-center gap-2 text-xs text-slate-400">
+            <span>Last cup standin&apos; aboard</span>
+            <RoomMedallion code={room.roomCode} size="sm" />
+          </div>
         </div>
 
-        {/* Scoreboard */}
-        <div className="rounded-2xl border border-white/5 bg-studio-elevated p-3 text-left">
+        {/* Crew Ledger */}
+        <div className="rounded-2xl border border-[#25332e] bg-studio-elevated p-3 text-left">
           <p className="font-mono text-[10px] uppercase tracking-widest text-slate-400 mb-2 px-1">
-            Table Standings
+            Crew Ledger
           </p>
           <ul className="space-y-1.5">
             {standings.map((p, idx) => (
@@ -56,7 +58,7 @@ export function WinnerScreen({
                 key={p.uid}
                 className={`flex items-center justify-between rounded-xl px-3 py-2 text-sm ${
                   p.uid === room.winnerUid
-                    ? "bg-amber-500/15 text-white border border-amber-500/30"
+                    ? "bg-amber-500/15 text-parchment border border-amber-500/35"
                     : "text-slate-300"
                 }`}
               >
@@ -67,7 +69,7 @@ export function WinnerScreen({
                   <span className="truncate font-medium">
                     {p.name}
                     {p.uid === uid && (
-                      <span className="ml-1 text-xs text-amber-400">(You)</span>
+                      <span className="ml-1 text-xs text-amber-400">(Ye)</span>
                     )}
                   </span>
                   {p.uid === room.winnerUid && (
@@ -88,28 +90,28 @@ export function WinnerScreen({
               type="button"
               disabled={busy}
               onClick={onPlayAgain}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 py-4 font-display text-base font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-40 active:scale-[0.99] transition"
+              className="gold-button w-full inline-flex items-center justify-center gap-2 rounded-2xl py-4 font-display text-base font-bold disabled:opacity-40 active:scale-[0.99] transition"
             >
               <RotateCcw className="w-4 h-4" />
-              Back to Lobby (Rematch)
+              Return to Deck (Rematch)
             </button>
           ) : (
-            <div className="rounded-xl border border-white/10 bg-studio-elevated py-3 text-xs text-slate-400">
-              Waiting for{" "}
+            <div className="rounded-xl border border-[#25332e] bg-studio-elevated py-3 text-xs text-slate-400">
+              Awaitin&apos;{" "}
               <span className="text-amber-400 font-semibold">
-                {room.players[room.hostId]?.name ?? "Host"}
+                {room.players[room.hostId]?.name ?? "Captain"}
               </span>{" "}
-              to start a rematch...
+              to hoist a rematch...
             </div>
           )}
 
           <button
             type="button"
             onClick={onLeaveRoom}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-studio-elevated py-3 text-sm font-medium text-slate-300 hover:text-white hover:border-white/20 transition"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#2b3a35] bg-studio-elevated py-3 text-sm font-medium text-parchment hover:border-amber-400/35 transition"
           >
             <LogOut className="w-4 h-4" />
-            Leave Table
+            Abandon Ship
           </button>
         </div>
       </div>

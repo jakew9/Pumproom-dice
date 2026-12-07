@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import {
+  Anchor,
   ArrowLeft,
   Bot,
-  Dices,
+  Compass,
   LogIn,
   Monitor,
   PlusCircle,
@@ -77,21 +78,21 @@ export function LandingScreen({
             <button
               type="button"
               onClick={onBackToHub}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-studio-card px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-white/25 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#2a3833] bg-studio-card/90 px-3 py-1.5 text-xs font-medium text-parchment transition hover:border-amber-400/40 hover:text-white"
             >
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 text-amber-400" />
               All Games
             </button>
           ) : (
             <>
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400">
-                <Dices className="w-4 h-4" />
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-400">
+                <Anchor className="w-4 h-4" />
               </span>
               <div>
                 <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400">
                   play.pumproom.democrat
                 </p>
-                <p className="font-display text-sm font-bold leading-none text-white">
+                <p className="font-display text-sm font-bold leading-none text-parchment">
                   The Pump Room
                 </p>
               </div>
@@ -106,23 +107,23 @@ export function LandingScreen({
               onClick={() => onModeChange(mode === "firebase" ? "demo" : "firebase")}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium transition ${
                 mode === "firebase"
-                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                  : "border-sky-500/30 bg-sky-500/10 text-sky-300"
+                  ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                  : "border-sky-500/35 bg-sky-500/10 text-sky-300"
               }`}
               title="Toggle between live Firebase lobbies and local Demo Mode"
             >
               {mode === "firebase" ? (
                 <>
-                  <Wifi className="w-3 h-3" /> Live Sync
+                  <Wifi className="w-3 h-3" /> Live Seas
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3 h-3" /> Demo Mode
+                  <Sparkles className="w-3 h-3" /> Ghost Deck
                 </>
               )}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-sky-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 font-mono text-[11px] font-medium text-sky-300">
               <Sparkles className="w-3 h-3" /> Local Demo
             </span>
           )}
@@ -132,21 +133,30 @@ export function LandingScreen({
       {/* Center Hero + Actions */}
       <main className="w-full max-w-md my-auto py-8">
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-2.5 mb-5">
-            <DieSvg value={1} size="md" wildOneAccent />
-            <DieSvg value={5} size="md" />
-            <DieSvg value={6} size="md" />
+          <div className="flex items-center justify-center gap-3 mb-5">
+            <div className="-rotate-6">
+              <DieSvg value={1} size="md" wildOneAccent />
+            </div>
+            <div className="translate-y-[-4px]">
+              <DieSvg value={5} size="md" />
+            </div>
+            <div className="rotate-6">
+              <DieSvg value={6} size="md" />
+            </div>
           </div>
-          <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
+          <p className="font-mono text-[10px] uppercase tracking-[0.34em] text-sky-300/80 mb-1.5">
+            Cursed Tables of Isla de Muerta
+          </p>
+          <h1 className="font-pirate text-5xl sm:text-6xl gold-leaf leading-none">
             Liar&apos;s Dice
           </h1>
-          <p className="mt-2.5 text-sm sm:text-base text-slate-400 max-w-xs mx-auto">
-            Hidden cups. Rising bluffs. Play live on your phones around the table.
+          <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xs mx-auto">
+            Cursed bone cups. Whispered bluffs. Wager yer soul around the table.
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <div className="mb-4 rounded-xl border border-red-500/45 bg-[#2a0710]/90 px-4 py-3 text-sm text-red-100">
             {error}
           </div>
         )}
@@ -157,49 +167,49 @@ export function LandingScreen({
               type="button"
               disabled={busy}
               onClick={() => void onHostOnTv()}
-              className="group w-full flex items-center justify-between rounded-2xl bg-amber-500 px-6 py-5 text-left text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-50 active:scale-[0.985] transition"
+              className="gold-button group w-full flex items-center justify-between rounded-2xl px-6 py-5 text-left disabled:opacity-50 active:scale-[0.985] transition"
             >
               <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-slate-900/75">
-                  JACKBOX BIG-SCREEN MODE
+                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#3a2004]/85">
+                  CAPTAIN&apos;S CABIN · BIG-SCREEN MODE
                 </p>
-                <p className="font-display text-xl font-bold leading-tight mt-0.5">
-                  {busy ? "Launching TV Stage..." : "Host on TV"}
+                <p className="font-pirate text-2xl leading-tight mt-0.5 text-[#1c1004]">
+                  {busy ? "Raise the Mast..." : "Host on TV"}
                 </p>
-                <p className="text-xs font-medium text-slate-900/80 mt-0.5">
-                  16:9 TV stage with QR code — everyone plays on their phone
+                <p className="text-xs font-medium text-[#2c1905]/85 mt-0.5">
+                  16:9 galleon stage with QR chart — crew plays on their phones
                 </p>
               </div>
-              <Monitor className="w-7 h-7 shrink-0 transition-transform group-hover:scale-110" />
+              <Monitor className="w-7 h-7 shrink-0 text-[#2b1703] transition-transform group-hover:scale-110" />
             </button>
 
             <button
               type="button"
               onClick={() => setView("join")}
-              className="group w-full flex items-center justify-between rounded-2xl border border-white/15 bg-studio-card px-6 py-5 text-left text-white hover:bg-studio-hover hover:border-white/25 active:scale-[0.985] transition"
+              className="driftwood-card group w-full flex items-center justify-between rounded-2xl px-6 py-5 text-left text-parchment hover:border-amber-400/45 active:scale-[0.985] transition"
             >
               <div>
-                <p className="font-display text-xl font-bold leading-tight">
+                <p className="font-display text-lg font-bold leading-tight text-parchment">
                   Join on Phone
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Enter the 4-letter TV room code to open your private dice cup
+                  Enter the 4-letter ship seal to claim yer secret bone cup
                 </p>
               </div>
-              <LogIn className="w-7 h-7 shrink-0 text-amber-400 transition-transform group-hover:translate-x-0.5" />
+              <LogIn className="w-6 h-6 shrink-0 text-amber-400 transition-transform group-hover:translate-x-0.5" />
             </button>
 
             <button
               type="button"
               onClick={() => setView("solo")}
-              className="group w-full flex items-center justify-between rounded-2xl border border-sky-500/30 bg-sky-500/10 px-6 py-4 text-left text-white hover:bg-sky-500/15 hover:border-sky-400/50 active:scale-[0.985] transition"
+              className="driftwood-card group w-full flex items-center justify-between rounded-2xl !border-sky-400/40 px-6 py-4 text-left text-parchment hover:!border-sky-300/70 shadow-[0_0_24px_rgba(20,184,166,0.16)] active:scale-[0.985] transition"
             >
               <div>
-                <p className="font-display text-lg font-bold leading-tight text-sky-100">
-                  Play Solo vs Computer
+                <p className="font-display text-lg font-bold leading-tight text-sky-200">
+                  Play Solo vs Ghost Crew
                 </p>
-                <p className="text-xs text-sky-200/75 mt-0.5">
-                  Add computer opponents to test or practice by yourself
+                <p className="text-xs text-sky-300/75 mt-0.5">
+                  Summon cursed computer buccaneers to test yer luck alone
                 </p>
               </div>
               <Bot className="w-7 h-7 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
@@ -208,7 +218,7 @@ export function LandingScreen({
             <button
               type="button"
               onClick={() => setView("create")}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-studio-elevated/80 px-4 py-3 text-xs font-medium text-slate-300 hover:border-white/20 hover:text-white transition"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#2a3833] bg-studio-elevated/85 px-4 py-3 text-xs font-medium text-slate-300 hover:border-amber-400/40 hover:text-parchment transition"
             >
               <PlusCircle className="w-4 h-4 text-amber-400" />
               No TV handy? Host &amp; play directly on phones
@@ -219,23 +229,23 @@ export function LandingScreen({
         {view === "solo" && (
           <form
             onSubmit={handleSolo}
-            className="rounded-2xl border border-sky-500/30 bg-studio-card p-5 shadow-studio space-y-4"
+            className="driftwood-card !border-sky-400/45 rounded-2xl p-5 space-y-4 shadow-[0_0_28px_rgba(20,184,166,0.16)]"
           >
             <button
               type="button"
               onClick={() => setView("home")}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-parchment"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
             <div>
-              <h2 className="font-display text-xl font-bold text-white flex items-center gap-2">
+              <h2 className="font-pirate text-2xl spectral-text flex items-center gap-2">
                 <Bot className="w-5 h-5 text-sky-400" />
-                Play vs Computer
+                Play vs Ghost Crew
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Start a table with computer players right away — friends can still scan in too.
+                Raise a table with cursed computer sailors — flesh-and-blood mates can still board too.
               </p>
             </div>
 
@@ -244,7 +254,7 @@ export function LandingScreen({
                 htmlFor="solo-name"
                 className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5"
               >
-                Your Display Name
+                Yer Pirate Handle
               </label>
               <input
                 id="solo-name"
@@ -254,13 +264,13 @@ export function LandingScreen({
                 placeholder="Player 1"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-studio-elevated px-4 py-3.5 text-base text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25"
+                className="w-full rounded-xl border border-[#2b3a35] bg-studio-elevated px-4 py-3.5 text-base text-parchment placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25"
               />
             </div>
 
             <div>
               <p className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
-                Computer Opponents
+                Ghost Crew Opponents
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {[1, 2, 3].map((count) => (
@@ -270,8 +280,8 @@ export function LandingScreen({
                     onClick={() => setBotCount(count)}
                     className={`rounded-xl border py-2.5 font-mono text-sm font-bold transition ${
                       botCount === count
-                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                        : "border-white/10 bg-studio-elevated text-slate-400 hover:text-white"
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200 shadow-[0_0_14px_rgba(45,212,191,0.28)]"
+                        : "border-[#25332e] bg-studio-elevated text-slate-400 hover:text-parchment"
                     }`}
                   >
                     {count} {count === 1 ? "CPU" : "CPUs"}
@@ -283,10 +293,10 @@ export function LandingScreen({
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-sky-400 py-4 font-display text-lg font-bold text-slate-950 hover:bg-sky-300 disabled:opacity-40 active:scale-[0.99] transition"
+              className="spot-banner w-full rounded-xl py-4 font-display text-lg font-bold disabled:opacity-40 active:scale-[0.99] transition"
             >
               {busy
-                ? "Setting Up Table..."
+                ? "Summonin' the Crew..."
                 : `Open Table vs ${botCount} Computer${botCount === 1 ? "" : "s"}`}
             </button>
           </form>
@@ -295,22 +305,22 @@ export function LandingScreen({
         {view === "create" && (
           <form
             onSubmit={handleCreate}
-            className="rounded-2xl border border-white/10 bg-studio-card p-5 shadow-studio space-y-4"
+            className="driftwood-card rounded-2xl p-5 space-y-4"
           >
             <button
               type="button"
               onClick={() => setView("home")}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-parchment"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
             <div>
-              <h2 className="font-display text-xl font-bold text-white">
+              <h2 className="font-pirate text-2xl gold-leaf">
                 Host a New Table
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                Get a room code &amp; QR for friends, or seat computer players right away.
+                Mint an Aztec seal &amp; QR chart for yer crew, or seat computer pirates right away.
               </p>
             </div>
 
@@ -319,7 +329,7 @@ export function LandingScreen({
                 htmlFor="create-name"
                 className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5"
               >
-                Your Display Name
+                Yer Pirate Handle
               </label>
               <input
                 id="create-name"
@@ -330,7 +340,7 @@ export function LandingScreen({
                 placeholder="e.g. Captain Bluff"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-studio-elevated px-4 py-3.5 text-base text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
+                className="w-full rounded-xl border border-[#2b3a35] bg-studio-elevated px-4 py-3.5 text-base text-parchment placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
               />
             </div>
 
@@ -351,7 +361,7 @@ export function LandingScreen({
                     className={`rounded-xl border py-2.5 font-mono text-xs font-bold transition ${
                       createBotCount === count
                         ? "border-sky-400 bg-sky-500/20 text-sky-200"
-                        : "border-white/10 bg-studio-elevated text-slate-400 hover:text-white"
+                        : "border-[#25332e] bg-studio-elevated text-slate-400 hover:text-parchment"
                     }`}
                   >
                     {count === 0 ? "None" : `${count} CPU`}
@@ -363,10 +373,10 @@ export function LandingScreen({
             <button
               type="submit"
               disabled={busy || !name.trim()}
-              className="w-full rounded-xl bg-amber-500 py-4 font-display text-lg font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-40 active:scale-[0.99] transition"
+              className="gold-button w-full rounded-xl py-4 font-display text-lg font-bold disabled:opacity-40 active:scale-[0.99] transition"
             >
               {busy
-                ? "Opening Table..."
+                ? "Mintin' Table..."
                 : createBotCount > 0
                   ? `Create Room (+${createBotCount} Computer${createBotCount === 1 ? "" : "s"})`
                   : "Create Room"}
@@ -377,24 +387,25 @@ export function LandingScreen({
         {view === "join" && (
           <form
             onSubmit={handleJoin}
-            className="rounded-2xl border border-white/10 bg-studio-card p-5 shadow-studio space-y-4"
+            className="driftwood-card rounded-2xl p-5 space-y-4"
           >
             <button
               type="button"
               onClick={() => setView("home")}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-parchment"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
             <div>
-              <h2 className="font-display text-xl font-bold text-white">
-                {initialJoinCode ? `Join Room ${initialJoinCode}` : "Join a Table"}
+              <h2 className="font-pirate text-2xl gold-leaf flex items-center gap-2">
+                <Compass className="w-5 h-5 text-amber-400" />
+                {initialJoinCode ? `Board Ship ${initialJoinCode}` : "Board a Table"}
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 {initialJoinCode
-                  ? "Room code pre-filled from link — just enter your name!"
-                  : "Type the 4-letter code shown on the host's screen."}
+                  ? "Seal code charted from link — give yer name, sailor!"
+                  : "Carve the 4-letter seal shown on the Captain's screen."}
               </p>
             </div>
 
@@ -403,7 +414,7 @@ export function LandingScreen({
                 htmlFor="join-code"
                 className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5"
               >
-                Room Code
+                Aztec Seal Code
               </label>
               <input
                 id="join-code"
@@ -412,10 +423,10 @@ export function LandingScreen({
                 required
                 autoCapitalize="characters"
                 autoComplete="off"
-                placeholder="PUMP"
+                placeholder="ULYD"
                 value={code}
                 onChange={(e) => setCode(normalizeRoomCode(e.target.value))}
-                className="w-full rounded-xl border border-white/15 bg-studio-elevated px-4 py-3.5 font-mono text-2xl font-bold tracking-[0.35em] text-center uppercase text-amber-400 placeholder:text-slate-600 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
+                className="w-full rounded-xl border border-[#3a2d14] bg-studio-elevated px-4 py-3.5 font-display text-2xl font-black tracking-[0.35em] text-center uppercase text-amber-400 placeholder:text-slate-600 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
               />
             </div>
 
@@ -424,7 +435,7 @@ export function LandingScreen({
                 htmlFor="join-name"
                 className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5"
               >
-                Your Display Name
+                Yer Pirate Handle
               </label>
               <input
                 id="join-name"
@@ -432,19 +443,19 @@ export function LandingScreen({
                 maxLength={18}
                 autoFocus={Boolean(initialJoinCode)}
                 required
-                placeholder="Your name"
+                placeholder="Yer name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-studio-elevated px-4 py-3.5 text-base text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
+                className="w-full rounded-xl border border-[#2b3a35] bg-studio-elevated px-4 py-3.5 text-base text-parchment placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/25"
               />
             </div>
 
             <button
               type="submit"
               disabled={busy || !name.trim() || normalizeRoomCode(code).length !== 4}
-              className="w-full rounded-xl bg-amber-500 py-4 font-display text-lg font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-40 active:scale-[0.99] transition"
+              className="gold-button w-full rounded-xl py-4 font-display text-lg font-bold disabled:opacity-40 active:scale-[0.99] transition"
             >
-              {busy ? "Joining..." : "Join Table"}
+              {busy ? "Boardin'..." : "Join Table"}
             </button>
           </form>
         )}
@@ -454,10 +465,8 @@ export function LandingScreen({
       <footer className="w-full max-w-md text-center">
         {mode === "demo" && (
           <p className="text-[11px] text-slate-500 leading-relaxed">
-            Running in <span className="text-sky-400">Local Demo Mode</span> — play
-            against AI bots or open a second tab to test real-time lobby sync. Add
-            Firebase keys in <span className="font-mono text-slate-400">.env.local</span>{" "}
-            for live multi-phone play.
+            Sailin&apos; in <span className="text-sky-400">Ghost Deck (Demo Mode)</span> — test
+            against computer pirates or open a second tab for local sync.
           </p>
         )}
       </footer>

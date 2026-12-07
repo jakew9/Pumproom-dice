@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Minus, Plus, Target } from "lucide-react";
+import { Compass, Minus, Plus } from "lucide-react";
 import {
   FACE_NAMES,
   FACE_SINGULAR,
@@ -10,6 +10,7 @@ import {
 } from "../game/rules";
 import type { Bid, ChallengeType, DieFace } from "../types/game";
 import { DieSvg } from "./DieSvg";
+import { SkullCutlassIcon } from "./PirateUi";
 
 interface BidControlsProps {
   currentBid: Bid | null;
@@ -73,20 +74,20 @@ export function BidControls({
   return (
     <div className="space-y-2.5">
       {/* Crisp 1-Line Turn Prompt */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2">
-        <p className="text-xs font-semibold text-amber-100 truncate">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-sky-400/45 bg-sky-500/10 px-3 py-2 shadow-[0_0_16px_rgba(45,212,191,0.16)]">
+        <p className="text-xs font-semibold text-parchment truncate">
           {currentBid
-            ? `Your turn — beat ${formatBidText(currentBid)} or call Liar!`
-            : "Your turn — set the opening bid!"}
+            ? `Yer turn — beat ${formatBidText(currentBid)} or cry Liar!`
+            : "Yer turn — stake the openin' wager!"}
         </p>
         {wildOnes && (
-          <span className="shrink-0 font-mono text-[10px] font-bold text-amber-300">
+          <span className="shrink-0 font-mono text-[10px] font-bold text-sky-300">
             ★ 1s WILD
           </span>
         )}
       </div>
 
-      {/* Face Selector Row */}
+      {/* Bone Die Face Selector Row */}
       <div>
         <div className="grid grid-cols-6 gap-1.5">
           {FACES.map((face) => {
@@ -101,10 +102,10 @@ export function BidControls({
                 onClick={() => handleSelectFace(face)}
                 className={`relative flex flex-col items-center justify-center rounded-xl border py-1.5 transition ${
                   active
-                    ? "border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/30"
+                    ? "border-amber-400 bg-amber-500/15 ring-2 ring-sky-400/50 shadow-[0_0_12px_rgba(45,212,191,0.3)]"
                     : disabled
                       ? "border-white/5 bg-white/[0.02] opacity-30 cursor-not-allowed"
-                      : "border-white/10 bg-studio-elevated hover:border-white/25"
+                      : "border-[#25332e] bg-studio-elevated hover:border-amber-400/40"
                 }`}
               >
                 <DieSvg
@@ -112,7 +113,7 @@ export function BidControls({
                   size="xs"
                   wildOneAccent={wildOnes && face === 1}
                 />
-                <span className="mt-1 font-mono text-[10px] text-slate-400">
+                <span className="mt-1 font-mono text-[10px] text-slate-300">
                   {disabled ? "—" : `≥${faceMin}`}
                 </span>
               </button>
@@ -123,24 +124,24 @@ export function BidControls({
 
       {/* Quantity Stepper + Primary Bid Button */}
       <div className="flex items-stretch gap-2">
-        <div className="inline-flex items-center rounded-xl border border-white/15 bg-studio-elevated p-1 shrink-0">
+        <div className="inline-flex items-center rounded-xl border border-[#2b3a35] bg-studio-elevated p-1 shrink-0">
           <button
             type="button"
             disabled={busy || clampedQty <= minQty || !canBidCurrent}
             onClick={() => setQuantity(Math.max(minQty, clampedQty - 1))}
-            className="flex h-11 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10 disabled:opacity-30 active:scale-95 transition"
+            className="flex h-11 w-10 items-center justify-center rounded-lg text-parchment hover:bg-white/10 disabled:opacity-30 active:scale-95 transition"
             aria-label="Decrease quantity"
           >
             <Minus className="w-4 h-4" />
           </button>
-          <span className="w-9 text-center font-mono text-xl font-bold text-white">
+          <span className="w-9 text-center font-mono text-xl font-bold text-amber-300">
             {canBidCurrent ? clampedQty : "—"}
           </span>
           <button
             type="button"
             disabled={busy || clampedQty >= totalDiceInPlay || !canBidCurrent}
             onClick={() => setQuantity(Math.min(totalDiceInPlay, clampedQty + 1))}
-            className="flex h-11 w-10 items-center justify-center rounded-lg text-white hover:bg-white/10 disabled:opacity-30 active:scale-95 transition"
+            className="flex h-11 w-10 items-center justify-center rounded-lg text-parchment hover:bg-white/10 disabled:opacity-30 active:scale-95 transition"
             aria-label="Increase quantity"
           >
             <Plus className="w-4 h-4" />
@@ -151,9 +152,9 @@ export function BidControls({
           type="button"
           disabled={busy || !canBidCurrent}
           onClick={() => onPlaceBid(clampedQty, selectedFace)}
-          className="flex-1 rounded-xl bg-amber-500 px-4 py-3 font-display text-base font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-35 disabled:shadow-none active:scale-[0.985] transition"
+          className="gold-button flex-1 rounded-xl px-4 py-3 font-display text-base font-bold disabled:opacity-35 disabled:shadow-none active:scale-[0.985] transition"
         >
-          {canBidCurrent ? `Place Bid: ${clampedQty}× ${faceLabel}` : "Max Bid Reached"}
+          {canBidCurrent ? `Stake: ${clampedQty}× ${faceLabel}` : "Max Wager Reached"}
         </button>
       </div>
 
@@ -163,11 +164,11 @@ export function BidControls({
           type="button"
           disabled={busy || !currentBid}
           onClick={() => onChallenge("liar")}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/20 py-3.5 px-4 font-display text-sm font-bold text-red-200 shadow-danger hover:bg-red-500/30 disabled:opacity-35 disabled:shadow-none disabled:cursor-not-allowed active:scale-[0.985] transition"
+          className="liar-banner inline-flex items-center justify-center gap-2 rounded-xl py-3 px-4 font-pirate text-lg tracking-wider disabled:cursor-not-allowed active:scale-[0.985] transition"
           title={!currentBid ? "Cannot call Liar on the first turn of a round" : undefined}
         >
-          <AlertTriangle className="w-4 h-4 text-red-400" />
-          Call Liar!
+          <SkullCutlassIcon className="w-5 h-5 shrink-0" />
+          CALL LIAR!
         </button>
 
         {allowSpotOn && (
@@ -175,11 +176,11 @@ export function BidControls({
             type="button"
             disabled={busy || !currentBid}
             onClick={() => onChallenge("spot_on")}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/15 py-3.5 px-4 font-display text-sm font-bold text-sky-200 hover:bg-sky-500/25 disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.985] transition"
+            className="spot-banner inline-flex items-center justify-center gap-2 rounded-xl py-3 px-4 font-pirate text-lg tracking-wider disabled:opacity-35 disabled:cursor-not-allowed active:scale-[0.985] transition"
             title={!currentBid ? "Cannot call Spot On before the first bid" : undefined}
           >
-            <Target className="w-4 h-4 text-sky-400" />
-            Spot On!
+            <Compass className="w-4 h-4 text-sky-300 shrink-0" />
+            SPOT ON!
           </button>
         )}
       </div>
