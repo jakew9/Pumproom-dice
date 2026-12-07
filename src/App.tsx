@@ -391,9 +391,13 @@ export function App() {
     });
   };
 
-  const handleCreateRoom = async (playerName: string) => {
+  const handleCreateRoom = async (playerName: string, botCount = 0) => {
     await runAction(async () => {
       const { roomCode, uid } = await service.createRoom(playerName);
+      const safeCount = Math.max(0, Math.min(7, botCount));
+      for (let i = 0; i < safeCount; i++) {
+        await service.addBot(roomCode, uid);
+      }
       const nextSession: SessionInfo = {
         uid,
         roomCode,

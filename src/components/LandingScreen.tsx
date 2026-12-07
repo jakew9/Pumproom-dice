@@ -19,7 +19,7 @@ interface LandingScreenProps {
   firebaseAvailable: boolean;
   onModeChange: (mode: "firebase" | "demo") => void;
   onHostOnTv: () => Promise<void>;
-  onCreateRoom: (playerName: string) => Promise<void>;
+  onCreateRoom: (playerName: string, botCount?: number) => Promise<void>;
   onPlaySolo: (playerName: string, botCount: number) => Promise<void>;
   onJoinRoom: (roomCode: string, playerName: string) => Promise<void>;
   onBackToHub?: () => void;
@@ -46,12 +46,13 @@ export function LandingScreen({
   );
   const [name, setName] = useState(initialName);
   const [botCount, setBotCount] = useState<number>(1);
+  const [createBotCount, setCreateBotCount] = useState<number>(0);
   const [code, setCode] = useState(initialJoinCode);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || busy) return;
-    await onCreateRoom(name.trim());
+    await onCreateRoom(name.trim(), createBotCount);
   };
 
   const handleSolo = async (e: FormEvent) => {
@@ -309,7 +310,7 @@ export function LandingScreen({
                 Host a New Table
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">
-                You&apos;ll get a room code and QR for friends to scan.
+                Get a room code &amp; QR for friends, or seat computer players right away.
               </p>
             </div>
 
@@ -333,12 +334,42 @@ export function LandingScreen({
               />
             </div>
 
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-slate-400">
+                  <Bot className="w-3.5 h-3.5 text-sky-400" />
+                  Computer Players
+                </p>
+                <span className="text-[11px] text-slate-500">Optional</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[0, 1, 2, 3].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setCreateBotCount(count)}
+                    className={`rounded-xl border py-2.5 font-mono text-xs font-bold transition ${
+                      createBotCount === count
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-white/10 bg-studio-elevated text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {count === 0 ? "None" : `${count} CPU`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={busy || !name.trim()}
               className="w-full rounded-xl bg-amber-500 py-4 font-display text-lg font-bold text-slate-950 shadow-glow hover:bg-amber-400 disabled:opacity-40 active:scale-[0.99] transition"
             >
-              {busy ? "Opening Table..." : "Create Room"}
+              {busy
+                ? "Opening Table..."
+                : createBotCount > 0
+                  ? `Create Room (+${createBotCount} Computer${createBotCount === 1 ? "" : "s"})`
+                  : "Create Room"}
             </button>
           </form>
         )}
