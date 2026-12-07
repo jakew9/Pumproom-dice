@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bot,
   CheckCircle2,
@@ -73,8 +73,25 @@ export function GameTable({
 }: GameTableProps) {
   const [shieldEnabled, setShieldEnabled] = useState(true);
   const [isPeeking, setIsPeeking] = useState(false);
+  const [hintPulse, setHintPulse] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   const [vipDrawerOpen, setVipDrawerOpen] = useState(false);
+
+  // Guarantee dice re-veil on pointer release anywhere on screen or app switch
+  useEffect(() => {
+    if (!isPeeking) return;
+    const stop = () => setIsPeeking(false);
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("blur", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
+    };
+  }, [isPeeking]);
 
   const challengeFlash = useChallengeFlash(room);
   const cupRattling = useRoundStartRattle(room.roundPhase, room.roundNumber);
@@ -132,6 +149,13 @@ export function GameTable({
 
   const stopPeek = () => {
     setIsPeeking(false);
+  };
+
+  const nudgePeekBar = () => {
+    if (!shieldEnabled || isPeeking) return;
+    triggerHaptic(8);
+    setHintPulse(true);
+    window.setTimeout(() => setHintPulse(false), 600);
   };
 
   const waitingForRollCount = players.filter(
@@ -280,7 +304,7 @@ export function GameTable({
                       {isEliminated
                         ? "Claimed by the deep — watch the reckonin' on TV"
                         : shieldEnabled
-                          ? "Cup sealed — hold the spectral skull below to peek"
+                          ? "Hold the bar below — bones appear above yer thumb"
                           : "Cup tipped — shield yer phone from nearby eyes!"}
                     </p>
                   </div>
@@ -340,52 +364,92 @@ export function GameTable({
                     Summonin&apos; yer secret bones...
                   </div>
                 ) : (
-                  <div
-                    onPointerDown={startPeek}
-                    onPointerUp={stopPeek}
-                    onPointerLeave={stopPeek}
-                    onPointerCancel={stopPeek}
-                    role={shieldEnabled ? "button" : undefined}
-                    tabIndex={shieldEnabled ? 0 : undefined}
-                    aria-label={
-                      shieldEnabled
-                        ? "Press and hold to peek at your hidden dice"
-                        : "Your rolled dice"
-                    }
-                    className={`relative select-none touch-none rounded-2xl border py-5 px-3 transition ${
-                      diceVisible
-                        ? "border-amber-400/40 bg-black/45 shadow-inner"
-                        : "border-dashed border-sky-400/45 bg-black/40 cursor-pointer active:scale-[0.99]"
-                    }`}
-                  >
-                    {diceVisible && myHand ? (
-                      <div className="flex flex-wrap items-center justify-center gap-2.5">
-                        {myHand.dice.map((die, idx) => (
-                          <DieSvg
-                            key={`${room.roundNumber}-${idx}`}
-                            value={die}
-                            size="md"
-                            wildOneAccent={room.settings.wildOnes && die === 1}
-                            shaking={isShaking}
-                            animatePop={!isShaking}
-                            delayMs={idx * 35}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center gap-2 py-1 text-center">
-                        <div className="spectral-pad animate-spectral-glow inline-flex h-12 w-12 items-center justify-center text-sky-300">
-                          <SkullCutlassIcon className="w-6 h-6" />
-                          <Eye className="w-3.5 h-3.5 absolute -bottom-1 -right-1 text-sky-200 drop-shadow" />
+                  <div className="space-y-2.5">
+                    {/* Unobstructed Dice Display Window (kept clear above the thumb hold bar) */}
+                    <div
+                      onClick={shieldEnabled && !diceVisible ? nudgePeekBar : undefined}
+                      className={`relative min-h-[84px] flex items-center justify-center rounded-2xl border px-3 py-4 transition ${
+                        diceVisible
+                          ? "border-amber-400/50 bg-black/50 shadow-inner"
+                          : "border-dashed border-sky-400/40 bg-black/40"
+                      }`}
+                    >
+                      {diceVisible && myHand ? (
+                        <div className="flex flex-wrap items-center justify-center gap-2.5">
+                          {myHand.dice.map((die, idx) => (
+                            <DieSvg
+                              key={`${room.roundNumber}-${idx}`}
+                              value={die}
+                              size="md"
+                              wildOneAccent={room.settings.wildOnes && die === 1}
+                              shaking={isShaking}
+                              animatePop={!isShaking}
+                              delayMs={idx * 35}
+                            />
+                          ))}
                         </div>
-                        <p className="font-pirate text-xl spectral-text">
-                          Tap &amp; Hold to Peek
-                        </p>
-                        <p className="text-[11px] text-amber-100/65">
-                          Release to veil yer {myHand?.dice.length ?? me.diceCount}{" "}
-                          bones from pryin&apos; shipmates
-                        </p>
-                      </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center gap-2 text-center">
+                          <HiddenDicePips
+                            count={myHand?.dice.length ?? me.diceCount}
+                            max={room.settings.startingDice}
+                            size="lg"
+                          />
+                          <p className="font-mono text-[11px] text-sky-200/75">
+                            {myHand?.dice.length ?? me.diceCount} veiled{" "}
+                            {(myHand?.dice.length ?? me.diceCount) === 1 ? "bone" : "bones"} — hold bar below
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Dedicated Thumb-Hold Bar below the dice so fingers never cover them */}
+                    {shieldEnabled && (
+                      <button
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          startPeek();
+                        }}
+                        onPointerUp={stopPeek}
+                        onPointerCancel={stopPeek}
+                        onKeyDown={(e) => {
+                          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                            e.preventDefault();
+                            startPeek();
+                          }
+                        }}
+                        onKeyUp={(e) => {
+                          if (e.key === " " || e.key === "Enter") {
+                            e.preventDefault();
+                            stopPeek();
+                          }
+                        }}
+                        onContextMenu={(e) => e.preventDefault()}
+                        aria-label="Press and hold here to peek at your dice above"
+                        className={`w-full select-none touch-none flex items-center justify-center gap-3 rounded-xl border px-4 py-3 transition ${
+                          isPeeking
+                            ? "border-sky-300 bg-sky-500/25 shadow-[0_0_22px_rgba(45,212,191,0.4)] scale-[0.99]"
+                            : hintPulse
+                              ? "border-sky-300 bg-sky-500/20 animate-spectral-glow"
+                              : "border-sky-400/45 bg-black/45 hover:border-sky-300/70"
+                        }`}
+                      >
+                        <span className="spectral-pad animate-spectral-glow relative inline-flex h-8 w-8 shrink-0 items-center justify-center text-sky-300">
+                          <SkullCutlassIcon className="w-4 h-4" />
+                          <Eye className="w-3 h-3 absolute -bottom-0.5 -right-0.5 text-sky-200" />
+                        </span>
+                        <span className="text-left">
+                          <span className="block font-pirate text-lg leading-none spectral-text">
+                            {isPeeking ? "Peeking Above — Release to Hide" : "Hold Here to Peek"}
+                          </span>
+                          <span className="block mt-0.5 text-[10px] font-mono text-amber-100/65">
+                            {isPeeking
+                              ? "Lift finger to veil yer bones"
+                              : "Dice appear clear above yer thumb"}
+                          </span>
+                        </span>
+                      </button>
                     )}
                   </div>
                 )}
