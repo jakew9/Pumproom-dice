@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
+  Bot,
   Dices,
   LogIn,
   Monitor,
@@ -19,6 +20,7 @@ interface LandingScreenProps {
   onModeChange: (mode: "firebase" | "demo") => void;
   onHostOnTv: () => Promise<void>;
   onCreateRoom: (playerName: string) => Promise<void>;
+  onPlaySolo: (playerName: string, botCount: number) => Promise<void>;
   onJoinRoom: (roomCode: string, playerName: string) => Promise<void>;
   onBackToHub?: () => void;
   error: string | null;
@@ -33,21 +35,29 @@ export function LandingScreen({
   onModeChange,
   onHostOnTv,
   onCreateRoom,
+  onPlaySolo,
   onJoinRoom,
   onBackToHub,
   error,
   busy,
 }: LandingScreenProps) {
-  const [view, setView] = useState<"home" | "create" | "join">(
+  const [view, setView] = useState<"home" | "create" | "solo" | "join">(
     initialJoinCode ? "join" : "home",
   );
   const [name, setName] = useState(initialName);
+  const [botCount, setBotCount] = useState<number>(1);
   const [code, setCode] = useState(initialJoinCode);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || busy) return;
     await onCreateRoom(name.trim());
+  };
+
+  const handleSolo = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    await onPlaySolo(name.trim() || "Player 1", botCount);
   };
 
   const handleJoin = async (e: FormEvent) => {
@@ -180,6 +190,22 @@ export function LandingScreen({
 
             <button
               type="button"
+              onClick={() => setView("solo")}
+              className="group w-full flex items-center justify-between rounded-2xl border border-sky-500/30 bg-sky-500/10 px-6 py-4 text-left text-white hover:bg-sky-500/15 hover:border-sky-400/50 active:scale-[0.985] transition"
+            >
+              <div>
+                <p className="font-display text-lg font-bold leading-tight text-sky-100">
+                  Play Solo vs Computer
+                </p>
+                <p className="text-xs text-sky-200/75 mt-0.5">
+                  Add computer opponents to test or practice by yourself
+                </p>
+              </div>
+              <Bot className="w-7 h-7 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
+            </button>
+
+            <button
+              type="button"
               onClick={() => setView("create")}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-studio-elevated/80 px-4 py-3 text-xs font-medium text-slate-300 hover:border-white/20 hover:text-white transition"
             >
@@ -187,6 +213,82 @@ export function LandingScreen({
               No TV handy? Host &amp; play directly on phones
             </button>
           </div>
+        )}
+
+        {view === "solo" && (
+          <form
+            onSubmit={handleSolo}
+            className="rounded-2xl border border-sky-500/30 bg-studio-card p-5 shadow-studio space-y-4"
+          >
+            <button
+              type="button"
+              onClick={() => setView("home")}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back
+            </button>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-white flex items-center gap-2">
+                <Bot className="w-5 h-5 text-sky-400" />
+                Play vs Computer
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Start a table with computer players right away — friends can still scan in too.
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="solo-name"
+                className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5"
+              >
+                Your Display Name
+              </label>
+              <input
+                id="solo-name"
+                type="text"
+                maxLength={18}
+                autoFocus
+                placeholder="Player 1"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-studio-elevated px-4 py-3.5 text-base text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25"
+              />
+            </div>
+
+            <div>
+              <p className="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">
+                Computer Opponents
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {[1, 2, 3].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => setBotCount(count)}
+                    className={`rounded-xl border py-2.5 font-mono text-sm font-bold transition ${
+                      botCount === count
+                        ? "border-sky-400 bg-sky-500/20 text-sky-200"
+                        : "border-white/10 bg-studio-elevated text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {count} {count === 1 ? "CPU" : "CPUs"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-xl bg-sky-400 py-4 font-display text-lg font-bold text-slate-950 hover:bg-sky-300 disabled:opacity-40 active:scale-[0.99] transition"
+            >
+              {busy
+                ? "Setting Up Table..."
+                : `Open Table vs ${botCount} Computer${botCount === 1 ? "" : "s"}`}
+            </button>
+          </form>
         )}
 
         {view === "create" && (

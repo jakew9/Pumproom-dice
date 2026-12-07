@@ -43,7 +43,13 @@ export interface RoomService {
     settings: GameSettings,
   ): Promise<void>;
 
-  addBot?(roomCode: string, controllerUid: string): Promise<void>;
+  addBot(roomCode: string, controllerUid: string): Promise<void>;
+
+  /** Drive computer player actions (rolling, bidding, revealing) for the room controller */
+  syncBots?(room: Room, controllerUid: string): void;
+
+  /** Cancel any pending computer player timers for a room */
+  stopBots?(roomCode: string): void;
 
   startGame(roomCode: string, controllerUid: string): Promise<void>;
 

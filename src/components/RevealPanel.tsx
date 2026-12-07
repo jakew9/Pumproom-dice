@@ -37,9 +37,7 @@ export function RevealPanel({
   const bidderName = room.players[challenge.bidderUid]?.name ?? "Bidder";
 
   const canAdvance =
-    isRoomController(room, uid) ||
-    uid === challenge.challengerUid ||
-    Boolean(room.players[challenge.challengerUid]?.isBot);
+    isRoomController(room, uid) || uid === challenge.challengerUid;
 
   // Check if this advance will finish the match
   const willEndMatch =

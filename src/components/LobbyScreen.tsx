@@ -221,13 +221,14 @@ export function LobbyScreen({
             </h2>
           </div>
 
-          {isHost && mode === "demo" && onAddBot && players.length < 8 && (
+          {isHost && onAddBot && players.length < 8 && (
             <button
               type="button"
+              disabled={busy}
               onClick={onAddBot}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 active:scale-[0.98] transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/15 px-2.5 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/25 disabled:opacity-40 active:scale-[0.98] transition"
             >
-              <Bot className="w-3.5 h-3.5" /> Add AI Bot
+              <Bot className="w-3.5 h-3.5" /> + Add Computer
             </button>
           )}
         </div>
@@ -264,7 +265,7 @@ export function LobbyScreen({
                   )}
                   {p.isBot && (
                     <span className="inline-flex items-center gap-1 rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-mono font-semibold text-sky-300">
-                      <Bot className="w-2.5 h-2.5" /> AI
+                      <Bot className="w-2.5 h-2.5" /> CPU
                     </span>
                   )}
                 </div>
@@ -395,9 +396,7 @@ export function LobbyScreen({
             >
               <Play className="w-5 h-5 fill-current" />
               {players.length < 2
-                ? mode === "demo"
-                  ? "Add a Bot or 2nd Tab to Start"
-                  : "Waiting for 2+ Players..."
+                ? "Add a Computer or Wait for 2+ Players"
                 : `Start Game (${players.length} Players)`}
             </button>
           ) : (

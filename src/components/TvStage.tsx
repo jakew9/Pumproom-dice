@@ -429,7 +429,7 @@ export function TvStage({
                       onClick={onAddBot}
                       className="inline-flex items-center gap-2 rounded-xl border border-sky-500/35 bg-sky-500/15 px-4 py-2.5 font-mono text-xs font-semibold text-sky-200 hover:bg-sky-500/25 transition"
                     >
-                      <Bot className="w-4 h-4" /> + Add AI Bot
+                      <Bot className="w-4 h-4" /> + Add Computer
                     </button>
                   )}
                 </div>
@@ -442,8 +442,9 @@ export function TvStage({
                       Waiting for Players...
                     </p>
                     <p className="mt-1 text-sm text-slate-400 max-w-md">
-                      Point your phone camera at the QR code on the left to pull up a
-                      chair!
+                      Point your phone camera at the QR code on the left — or tap{" "}
+                      <span className="text-sky-300 font-semibold">+ Add Computer</span> to
+                      test solo!
                     </p>
                   </div>
                 ) : (
@@ -494,7 +495,7 @@ export function TvStage({
                             )}
                             {player.isBot && (
                               <span className="rounded-full bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] text-sky-300">
-                                AI BOT
+                                COMPUTER
                               </span>
                             )}
                           </div>

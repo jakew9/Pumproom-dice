@@ -327,6 +327,23 @@ export function App() {
     room?.players,
   ]);
 
+  // Orchestrate computer players from the room controller (TV host or VIP/host phone)
+  useEffect(() => {
+    if (!session || !room) return;
+    const svc = getRoomService(session.mode);
+    svc.syncBots?.(room, session.uid);
+  }, [session, room]);
+
+  // Cancel pending computer player timers when leaving a room or unmounting
+  useEffect(() => {
+    if (!session) return;
+    const svc = getRoomService(session.mode);
+    const { roomCode } = session;
+    return () => {
+      svc.stopBots?.(roomCode);
+    };
+  }, [session]);
+
   // Presence updates for phone controllers
   useEffect(() => {
     if (!session || session.role !== "player") return;
@@ -377,6 +394,26 @@ export function App() {
   const handleCreateRoom = async (playerName: string) => {
     await runAction(async () => {
       const { roomCode, uid } = await service.createRoom(playerName);
+      const nextSession: SessionInfo = {
+        uid,
+        roomCode,
+        playerName,
+        mode: service.mode,
+        role: "player",
+      };
+      saveSession(nextSession);
+      setSession(nextSession);
+      updateUrlRoomState(roomCode, "player");
+    });
+  };
+
+  const handlePlaySolo = async (playerName: string, botCount: number) => {
+    await runAction(async () => {
+      const { roomCode, uid } = await service.createRoom(playerName);
+      const safeCount = Math.max(1, Math.min(7, botCount));
+      for (let i = 0; i < safeCount; i++) {
+        await service.addBot(roomCode, uid);
+      }
       const nextSession: SessionInfo = {
         uid,
         roomCode,
@@ -481,6 +518,7 @@ export function App() {
             }}
             onHostOnTv={handleHostOnTv}
             onCreateRoom={handleCreateRoom}
+            onPlaySolo={handlePlaySolo}
             onJoinRoom={handleJoinRoom}
             onBackToHub={navigateToHub}
             error={error}
@@ -501,13 +539,8 @@ export function App() {
               activeService.updateSettings(room.roomCode, session.uid, settings),
             )
           }
-          onAddBot={
-            activeService.addBot
-              ? () =>
-                  runAction(() =>
-                    activeService.addBot!(room.roomCode, session.uid),
-                  )
-              : undefined
+          onAddBot={() =>
+            runAction(() => activeService.addBot(room.roomCode, session.uid))
           }
           onKickPlayer={(targetUid) =>
             runAction(() =>
@@ -549,13 +582,8 @@ export function App() {
               activeService.updateSettings(room.roomCode, session.uid, settings),
             )
           }
-          onAddBot={
-            activeService.addBot
-              ? () =>
-                  runAction(() =>
-                    activeService.addBot!(room.roomCode, session.uid),
-                  )
-              : undefined
+          onAddBot={() =>
+            runAction(() => activeService.addBot(room.roomCode, session.uid))
           }
           onOpenRules={() => setRulesOpen(true)}
           busy={busy}
