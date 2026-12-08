@@ -527,7 +527,7 @@ function ArcadeApp() {
   };
 
   const activeService = session ? getRoomService(session.mode) : service;
-  const isPirateTheme = activePage === "liars-dice" || Boolean(session);
+  const isPirateTheme = true;
 
   useEffect(() => {
     if (typeof document === "undefined") return;

@@ -49,6 +49,7 @@ export function PirateBackdrop({ variant = "sea" }: { variant?: "sea" | "cabin" 
    ========================================================================== */
 
 const MEDALLION_SIZES = {
+  xs: "h-9 w-9 text-[9px] tracking-[0.03em]",
   sm: "h-12 w-12 text-[11px] tracking-[0.04em]",
   md: "h-20 w-20 text-lg tracking-[0.08em]",
   lg: "h-28 w-28 text-2xl tracking-[0.1em]",

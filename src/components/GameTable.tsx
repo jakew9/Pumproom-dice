@@ -56,9 +56,7 @@ interface GameTableProps {
 }
 
 /**
- * Mobile-first Phone Controller view for Liar's Dice (Haunted Isla de Muerta theme).
- * Preserves strictly private dice under privateHands/{uid}, thumb-reachable bottom dock,
- * and Tap & Hold to Peek spectral skull shield.
+ * Single-screen, zero-scroll mobile Phone Controller for Liar's Dice.
  */
 export function GameTable({
   room,
@@ -125,6 +123,7 @@ export function GameTable({
     room.roundPhase === "reveal" && revealOutcome
       ? buildOutcomeStagePrompt(room, revealOutcome)
       : room.stagePrompt;
+
   const players = room.turnOrder
     .map((id) => room.players[id])
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -187,14 +186,14 @@ export function GameTable({
 
       <ScreenShake
         active={Boolean(challengeFlash)}
-        className="relative z-10 flex min-h-[100dvh] flex-col max-w-md mx-auto px-3.5 pt-3 pb-72"
+        className="relative z-10 h-[100dvh] w-full overflow-hidden flex flex-col justify-between max-w-md mx-auto px-3 pt-2.5 safe-bottom gap-2"
       >
-        {/* Compact Phone Controller Top Bar */}
-        <header className="flex items-center justify-between gap-2 mb-2.5">
-          <div className="flex items-center gap-2 min-w-0">
-            <RoomMedallion code={room.roomCode} size="sm" />
-            <span className="rounded-lg border border-[#2a3833] bg-studio-card/90 px-2.5 py-1 font-mono text-xs text-parchment truncate">
-              R{room.roundNumber} · {totalDice} bones
+        {/* Compact Top Bar */}
+        <header className="shrink-0 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <RoomMedallion code={room.roomCode} size="xs" />
+            <span className="rounded-lg border border-[#2a3833] bg-studio-card/90 px-2 py-1 font-mono text-[11px] text-parchment truncate">
+              R{room.roundNumber} · {totalDice}
             </span>
             {isVip && (
               <button
@@ -203,7 +202,7 @@ export function GameTable({
                 className="inline-flex items-center gap-1 rounded-lg border border-amber-400/45 bg-amber-500/15 px-2 py-1 font-mono text-[10px] font-bold text-amber-300 shrink-0"
               >
                 <Crown className="w-3 h-3" />
-                CAPTAIN
+                VIP
                 {vipDrawerOpen ? (
                   <ChevronUp className="w-3 h-3" />
                 ) : (
@@ -217,7 +216,7 @@ export function GameTable({
             <button
               type="button"
               onClick={onOpenRules}
-              className="rounded-lg border border-[#2a3833] bg-studio-card/90 p-2 text-parchment hover:border-amber-400/40"
+              className="rounded-lg border border-[#2a3833] bg-studio-card/90 p-1.5 text-parchment hover:border-amber-400/40"
               aria-label="Game rules"
             >
               <HelpCircle className="w-4 h-4 text-amber-400" />
@@ -225,7 +224,7 @@ export function GameTable({
             <button
               type="button"
               onClick={onLeaveRoom}
-              className="rounded-lg border border-[#2a3833] bg-studio-card/90 p-2 text-slate-300 hover:text-parchment"
+              className="rounded-lg border border-[#2a3833] bg-studio-card/90 p-1.5 text-slate-300 hover:text-parchment"
               aria-label="Leave table"
             >
               <LogOut className="w-4 h-4" />
@@ -233,12 +232,12 @@ export function GameTable({
           </div>
         </header>
 
-        {/* Collapsible Captain (VIP) Host Controls Drawer */}
+        {/* Floating VIP Host Controls Drawer (does not push page layout) */}
         {isVip && vipDrawerOpen && (
-          <section className="driftwood-card !border-amber-400/40 mb-3 rounded-2xl p-3.5 space-y-3">
+          <section className="driftwood-card !border-amber-400/45 absolute top-12 inset-x-3 z-30 rounded-2xl p-3.5 space-y-2.5 shadow-2xl">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                <Crown className="w-3.5 h-3.5" /> Captain&apos;s Command
+                <Crown className="w-3.5 h-3.5" /> Host Controls
               </span>
               <button
                 type="button"
@@ -257,45 +256,85 @@ export function GameTable({
                   triggerHaptic(20);
                   void onSkipAfkTurn();
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40 transition"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 py-2 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40 transition"
               >
                 <FastForward className="w-3.5 h-3.5" />
-                Skip {activeTurnPlayer.name}&apos;s Idle Turn
+                Skip {activeTurnPlayer.name}
               </button>
             )}
 
             {otherActivePlayers.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  Cast Adrift (Kick Idle Sailor)
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {otherActivePlayers.map((p) => (
-                    <button
-                      key={p.uid}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => onKickPlayer(p.uid)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-xs font-medium text-red-200 hover:bg-red-500/20"
-                    >
-                      <UserX className="w-3 h-3 text-red-400" />
-                      {p.name}
-                    </button>
-                  ))}
-                </div>
+              <div className="flex flex-wrap gap-1.5">
+                {otherActivePlayers.map((p) => (
+                  <button
+                    key={p.uid}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onKickPlayer(p.uid)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-200 hover:bg-red-500/20"
+                  >
+                    <UserX className="w-3 h-3 text-red-400" />
+                    {p.name}
+                  </button>
+                ))}
               </div>
             )}
           </section>
         )}
 
-        {/* Compact Stage Director Prompt */}
-        <div className="mb-3">
-          <StageBanner prompt={activeStagePrompt} size="phone" />
-        </div>
+        {/* Phase Header OR Compact Parchment Bid Plank */}
+        {room.roundPhase === "bidding" ? (
+          <section className="parchment shrink-0 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            {room.currentBid ? (
+              <>
+                <div className="min-w-0">
+                  <p className="font-pirate text-2xl ink leading-none truncate">
+                    <span className="font-mono text-xl font-bold text-[#8a4503]">
+                      {room.currentBid.quantity}×
+                    </span>{" "}
+                    {room.currentBid.quantity === 1
+                      ? FACE_SINGULAR[room.currentBid.face]
+                      : FACE_NAMES[room.currentBid.face]}
+                  </p>
+                  <p className="text-[11px] ink-soft truncate">
+                    by{" "}
+                    <span className="ink font-semibold">
+                      {room.players[room.currentBid.bidderUid]?.name ?? "Player"}
+                    </span>
+                    {room.settings.wildOnes && " · ★ 1s Wild"}
+                  </p>
+                </div>
+                <DieSvg
+                  value={room.currentBid.face}
+                  size="sm"
+                  wildOneAccent={
+                    room.settings.wildOnes && room.currentBid.face === 1
+                  }
+                />
+              </>
+            ) : (
+              <div className="w-full flex items-center justify-between gap-2 py-1">
+                <p className="text-xs font-semibold ink truncate">
+                  {activeTurnPlayer?.name ?? "First player"} opens Round{" "}
+                  {room.roundNumber}
+                </p>
+                {room.settings.wildOnes && (
+                  <span className="shrink-0 font-mono text-[10px] font-bold text-[#0f5e56]">
+                    ★ 1s Wild
+                  </span>
+                )}
+              </div>
+            )}
+          </section>
+        ) : (
+          <div className="shrink-0">
+            <StageBanner prompt={activeStagePrompt} size="phone" />
+          </div>
+        )}
 
-        {/* Main Controller Body */}
-        <main className="space-y-3 flex-1">
-          {room.roundPhase === "reveal" ? (
+        {/* Main Middle Stage (never causes page scroll) */}
+        {room.roundPhase === "reveal" ? (
+          <main className="flex-1 min-h-0 flex flex-col">
             <RevealPanel
               room={room}
               hands={room.revealedHands ?? {}}
@@ -303,333 +342,251 @@ export function GameTable({
               onAdvance={onAdvanceAfterReveal}
               busy={busy}
             />
-          ) : (
-            <>
-              {/* Stitched-Leather & Driftwood Private Dice Cup */}
-              <section
-                className={`leather-cup rounded-2xl p-4 pt-5 ${
-                  cupRattling || isShaking ? "animate-cup-rattle" : ""
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <h2 className="font-display text-sm font-bold text-parchment">
-                    Yer Cup ({me?.diceCount ?? 0}{" "}
-                    {me?.diceCount === 1 ? "Die" : "Dice"})
-                  </h2>
+          </main>
+        ) : (
+          <main className="flex-1 min-h-0 flex flex-col justify-evenly gap-2">
+            {/* Compact Crew Strip (single-line pills) */}
+            <section
+              className={`grid gap-1.5 ${
+                players.length > 4 ? "grid-cols-3" : "grid-cols-2"
+              }`}
+              aria-label="Players at the table"
+            >
+              {players.map((player) => {
+                const eliminated = player.diceCount <= 0;
+                const isTurn =
+                  room.roundPhase === "bidding" &&
+                  room.currentTurnUid === player.uid &&
+                  !eliminated;
+                const isMe = player.uid === uid;
 
-                  {!isEliminated && hasRolledThisRound && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShieldEnabled((prev) => !prev);
-                        setIsPeeking(false);
-                      }}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                        shieldEnabled
-                          ? "border-sky-400/50 bg-sky-500/15 text-sky-200"
-                          : "border-amber-500/35 bg-black/35 text-amber-200"
-                      }`}
-                    >
-                      {shieldEnabled ? (
-                        <>
-                          <Shield className="w-3.5 h-3.5 text-sky-300" /> Shielded
-                        </>
-                      ) : (
-                        <>
-                          <ShieldOff className="w-3.5 h-3.5 text-amber-300" /> Visible
-                        </>
+                return (
+                  <div
+                    key={player.uid}
+                    className={`nameplate rounded-lg px-2 py-1.5 flex items-center justify-between gap-1.5 min-w-0 ${
+                      isTurn
+                        ? "nameplate-active animate-spectral-glow"
+                        : eliminated
+                          ? "opacity-40"
+                          : ""
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 min-w-0">
+                      {player.uid === room.vipUid && (
+                        <Crown className="w-2.5 h-2.5 text-amber-400 shrink-0" />
                       )}
-                    </button>
-                  )}
-                </div>
-
-                {isEliminated ? (
-                  <div className="rounded-xl bg-black/35 border border-white/5 py-5 text-center text-xs text-slate-300 flex flex-col items-center gap-1.5">
-                    <Skull className="w-5 h-5 text-sky-400/75" />
-                    <span>Out o&apos; bones — watch the showdown on the TV!</span>
-                  </div>
-                ) : room.roundPhase === "rolling" && !hasRolledThisRound ? (
-                  <div className="space-y-3 text-center">
-                    <button
-                      type="button"
-                      disabled={busy || isShaking}
-                      onClick={handleShake}
-                      className="gold-button w-full inline-flex items-center justify-center gap-2.5 rounded-2xl py-5 font-pirate text-2xl tracking-wide active:scale-[0.985] transition"
-                    >
-                      <Dices
-                        className={`w-6 h-6 ${isShaking ? "animate-dice-shake" : ""}`}
-                      />
-                      {isShaking ? "Rattlin' Bones..." : "Shake & Roll My Cup"}
-                    </button>
-                    <p className="text-xs text-amber-100/70">
-                      {waitingForRollCount === 1
-                        ? "Awaitin' 1 sailor to slam their cup..."
-                        : `Awaitin' ${waitingForRollCount} sailors to slam their cups...`}
-                    </p>
-                  </div>
-                ) : !hasRolledThisRound ? (
-                  <div className="rounded-xl bg-black/35 py-5 text-center text-xs text-slate-300">
-                    Summonin&apos; yer secret bones...
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {/* Unobstructed Dice Display Window (kept clear above the thumb hold bar) */}
-                    <div
-                      onClick={shieldEnabled && !diceVisible ? nudgePeekBar : undefined}
-                      className={`relative min-h-[84px] flex items-center justify-center rounded-2xl border px-3 py-4 transition ${
-                        diceVisible
-                          ? "border-amber-400/50 bg-black/50 shadow-inner"
-                          : "border-dashed border-sky-400/40 bg-black/40"
-                      }`}
-                    >
-                      {diceVisible && myHand ? (
-                        <div className="flex flex-wrap items-center justify-center gap-2.5">
-                          {myHand.dice.map((die, idx) => (
-                            <DieSvg
-                              key={`${room.roundNumber}-${idx}`}
-                              value={die}
-                              size="md"
-                              wildOneAccent={room.settings.wildOnes && die === 1}
-                              shaking={isShaking}
-                              animatePop={!isShaking}
-                              delayMs={idx * 35}
-                            />
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center">
-                          <HiddenDicePips
-                            count={myHand?.dice.length ?? me.diceCount}
-                            max={room.settings.startingDice}
-                            size="lg"
-                          />
-                        </div>
+                      {player.isBot && (
+                        <Bot className="w-2.5 h-2.5 text-sky-400 shrink-0" />
                       )}
-                    </div>
-
-                    {/* Dedicated Thumb-Hold Bar below the dice so fingers never cover them */}
-                    {shieldEnabled && (
-                      <button
-                        type="button"
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          startPeek();
-                        }}
-                        onPointerUp={stopPeek}
-                        onPointerCancel={stopPeek}
-                        onKeyDown={(e) => {
-                          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-                            e.preventDefault();
-                            startPeek();
-                          }
-                        }}
-                        onKeyUp={(e) => {
-                          if (e.key === " " || e.key === "Enter") {
-                            e.preventDefault();
-                            stopPeek();
-                          }
-                        }}
-                        onContextMenu={(e) => e.preventDefault()}
-                        aria-label="Press and hold here to peek at your dice above"
-                        className={`w-full select-none touch-none flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 transition ${
-                          isPeeking
-                            ? "border-sky-300 bg-sky-500/25 shadow-[0_0_22px_rgba(45,212,191,0.4)] scale-[0.99]"
-                            : hintPulse
-                              ? "border-sky-300 bg-sky-500/20 animate-spectral-glow"
-                              : "border-sky-400/45 bg-black/45 hover:border-sky-300/70"
+                      <span
+                        className={`truncate text-[11px] font-semibold ${
+                          isTurn ? "spectral-text" : "text-parchment"
                         }`}
                       >
-                        <span className="spectral-pad animate-spectral-glow relative inline-flex h-7 w-7 shrink-0 items-center justify-center text-sky-300">
-                          <SkullCutlassIcon className="w-3.5 h-3.5" />
-                          <Eye className="w-2.5 h-2.5 absolute -bottom-0.5 -right-0.5 text-sky-200" />
-                        </span>
-                        <span className="font-pirate text-lg leading-none spectral-text">
-                          {isPeeking ? "Release to Hide" : "Hold to Peek"}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                )}
+                        {player.name}
+                        {isMe && <span className="text-amber-400">*</span>}
+                      </span>
+                    </div>
 
-                {room.roundPhase === "rolling" && hasRolledThisRound && (
-                  <div className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-sky-500/15 border border-sky-400/40 px-3 py-2 text-xs font-semibold text-sky-200">
-                    <CheckCircle2 className="w-4 h-4 text-sky-300" />
-                    Cup slammed down! Awaitin&apos; {waitingForRollCount} more{" "}
-                    {waitingForRollCount === 1 ? "sailor" : "sailors"}...
-                  </div>
-                )}
-              </section>
-
-              {/* Weathered Parchment Wager Plank (mirrors public TV state) */}
-              {room.roundPhase === "bidding" && (
-                <section className="parchment rounded-2xl p-3.5">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-mono text-[10px] font-bold uppercase tracking-widest ink-soft">
-                      Captain&apos;s Log · Wager to Beat
-                    </span>
-                    {room.settings.wildOnes && (
-                      <span className="rounded-full bg-[#2a1d10]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#0f5e56]">
-                        ★ 1s WILD
+                    {eliminated ? (
+                      <Skull className="w-3 h-3 text-slate-500 shrink-0" />
+                    ) : (
+                      <span className="shrink-0 font-mono text-[11px] font-bold text-amber-300">
+                        {player.diceCount}
                       </span>
                     )}
                   </div>
+                );
+              })}
+            </section>
 
-                  {room.currentBid ? (
-                    <div className="flex items-center justify-between gap-3 rounded-xl border border-[#5c4020]/30 bg-black/[0.06] px-3.5 py-2.5">
-                      <div>
-                        <p className="font-pirate text-3xl ink leading-none">
-                          <span className="font-mono text-2xl font-bold text-[#8a4503]">
-                            {room.currentBid.quantity}×
-                          </span>{" "}
-                          {room.currentBid.quantity === 1
-                            ? FACE_SINGULAR[room.currentBid.face]
-                            : FACE_NAMES[room.currentBid.face]}
-                        </p>
-                        <p className="mt-1 text-xs ink-soft">
-                          staked by{" "}
-                          <span className="ink font-semibold">
-                            {room.players[room.currentBid.bidderUid]?.name ?? "Sailor"}
-                          </span>
-                        </p>
-                      </div>
-                      <DieSvg
-                        value={room.currentBid.face}
-                        size="md"
-                        wildOneAccent={
-                          room.settings.wildOnes && room.currentBid.face === 1
-                        }
-                      />
-                    </div>
-                  ) : (
-                    <p className="rounded-xl border border-dashed border-[#5c4020]/35 bg-black/[0.04] px-3 py-3 text-center text-xs ink-soft">
-                      No wager staked yet —{" "}
-                      <span className="ink font-semibold">
-                        {activeTurnPlayer?.name ?? "First sailor"}
-                      </span>{" "}
-                      opens Round {room.roundNumber}.
-                    </p>
-                  )}
-                </section>
-              )}
+            {/* Stitched-Leather Private Cup */}
+            <section
+              className={`leather-cup rounded-2xl p-3 pt-3.5 ${
+                cupRattling || isShaking ? "animate-cup-rattle" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="font-display text-xs font-bold uppercase tracking-wider text-parchment">
+                  Yer Cup ({me?.diceCount ?? 0})
+                </h2>
 
-              {/* Compact Barnacle Crew Roster (Public bone counts only) */}
-              <section
-                className="grid grid-cols-2 gap-2"
-                aria-label="Players at the table"
-              >
-                {players.map((player) => {
-                  const eliminated = player.diceCount <= 0;
-                  const isTurn =
-                    room.roundPhase === "bidding" &&
-                    room.currentTurnUid === player.uid &&
-                    !eliminated;
-                  const isMe = player.uid === uid;
+                {!isEliminated && hasRolledThisRound && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShieldEnabled((prev) => !prev);
+                      setIsPeeking(false);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                      shieldEnabled
+                        ? "border-sky-400/50 bg-sky-500/15 text-sky-200"
+                        : "border-amber-500/35 bg-black/35 text-amber-200"
+                    }`}
+                  >
+                    {shieldEnabled ? (
+                      <>
+                        <Shield className="w-3 h-3 text-sky-300" /> Shielded
+                      </>
+                    ) : (
+                      <>
+                        <ShieldOff className="w-3 h-3 text-amber-300" /> Visible
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
 
-                  return (
-                    <div
-                      key={player.uid}
-                      className={`nameplate rounded-xl px-3 py-2 transition ${
-                        isTurn
-                          ? "nameplate-active animate-spectral-glow"
-                          : eliminated
-                            ? "opacity-40"
-                            : ""
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 mb-1 min-w-0">
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                            eliminated
-                              ? "bg-slate-600"
-                              : player.isConnected
-                                ? "bg-sky-400"
-                                : "bg-red-400"
-                          }`}
-                        />
-                        <span className="truncate text-xs font-semibold text-parchment">
-                          {player.name}
-                          {isMe && <span className="text-amber-400"> · Ye</span>}
-                        </span>
-                        {player.uid === room.vipUid && (
-                          <Crown className="w-3 h-3 text-amber-400 shrink-0" />
-                        )}
-                        {player.isBot && (
-                          <Bot className="w-3 h-3 text-sky-400 shrink-0" />
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-between">
-                        {eliminated ? (
-                          <span className="font-mono text-[10px] uppercase text-slate-500">
-                            Cursed
-                          </span>
-                        ) : (
-                          <HiddenDicePips
-                            count={player.diceCount}
-                            max={room.settings.startingDice}
-                          />
-                        )}
-                        {isTurn && (
-                          <span className="font-mono text-[10px] font-bold spectral-text">
-                            TURN
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </section>
-            </>
-          )}
-        </main>
-
-        {/* Pinned Bottom Thumb Dock */}
-        {room.roundPhase === "bidding" && (
-          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#25332e] bg-[#060b0a]/95 backdrop-blur-md px-3.5 pt-3 safe-bottom">
-            <div className="max-w-md mx-auto">
-              {isMyTurn ? (
-                <BidControls
-                  currentBid={room.currentBid}
-                  totalDiceInPlay={totalDice}
-                  wildOnes={room.settings.wildOnes}
-                  allowSpotOn={room.settings.allowSpotOn}
-                  onPlaceBid={handleBid}
-                  onChallenge={handleChallenge}
-                  busy={busy}
-                />
+              {isEliminated ? (
+                <div className="rounded-xl bg-black/35 border border-white/5 py-4 text-center text-xs text-slate-300 flex items-center justify-center gap-2">
+                  <Skull className="w-4 h-4 text-sky-400/75" />
+                  <span>Eliminated</span>
+                </div>
+              ) : room.roundPhase === "rolling" && !hasRolledThisRound ? (
+                <div className="space-y-2 text-center">
+                  <button
+                    type="button"
+                    disabled={busy || isShaking}
+                    onClick={handleShake}
+                    className="gold-button w-full inline-flex items-center justify-center gap-2 rounded-xl py-4 font-pirate text-2xl tracking-wide active:scale-[0.985] transition"
+                  >
+                    <Dices
+                      className={`w-6 h-6 ${isShaking ? "animate-dice-shake" : ""}`}
+                    />
+                    {isShaking ? "Rolling..." : "Shake & Roll"}
+                  </button>
+                  <p className="text-[11px] text-amber-100/70">
+                    Waiting on {waitingForRollCount}
+                  </p>
+                </div>
+              ) : !hasRolledThisRound ? (
+                <div className="rounded-xl bg-black/35 py-4 text-center text-xs text-slate-300">
+                  Loading cup...
+                </div>
               ) : (
-                <div className="driftwood-card rounded-2xl px-4 py-3.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-parchment truncate">
-                        Awaitin&apos;{" "}
-                        <span className="font-bold spectral-text">
-                          {activeTurnPlayer?.name ?? "next sailor"}
-                        </span>
-                        ...
-                      </p>
-                      <p className="text-xs text-slate-400 truncate">
-                        {room.currentBid
-                          ? `Current wager: ${formatBidText(room.currentBid)}`
-                          : "Awaitin' the openin' wager"}
-                      </p>
-                    </div>
-
-                    {isVip && (
-                      <button
-                        type="button"
-                        onClick={() => setVipDrawerOpen((prev) => !prev)}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3 py-2 font-mono text-[11px] font-bold text-amber-300"
-                      >
-                        <Crown className="w-3.5 h-3.5" />
-                        CAPTAIN
-                      </button>
+                <div className="space-y-2">
+                  {/* Unobstructed Dice Window */}
+                  <div
+                    onClick={shieldEnabled && !diceVisible ? nudgePeekBar : undefined}
+                    className={`relative min-h-[60px] flex items-center justify-center rounded-xl border px-2 py-2.5 transition ${
+                      diceVisible
+                        ? "border-amber-400/50 bg-black/50 shadow-inner"
+                        : "border-dashed border-sky-400/40 bg-black/40"
+                    }`}
+                  >
+                    {diceVisible && myHand ? (
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {myHand.dice.map((die, idx) => (
+                          <DieSvg
+                            key={`${room.roundNumber}-${idx}`}
+                            value={die}
+                            size="sm"
+                            wildOneAccent={room.settings.wildOnes && die === 1}
+                            shaking={isShaking}
+                            animatePop={!isShaking}
+                            delayMs={idx * 35}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <HiddenDicePips
+                        count={myHand?.dice.length ?? me.diceCount}
+                        max={room.settings.startingDice}
+                        size="lg"
+                      />
                     )}
                   </div>
+
+                  {/* Thumb-Hold Bar below dice */}
+                  {shieldEnabled && (
+                    <button
+                      type="button"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        startPeek();
+                      }}
+                      onPointerUp={stopPeek}
+                      onPointerCancel={stopPeek}
+                      onKeyDown={(e) => {
+                        if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                          e.preventDefault();
+                          startPeek();
+                        }
+                      }}
+                      onKeyUp={(e) => {
+                        if (e.key === " " || e.key === "Enter") {
+                          e.preventDefault();
+                          stopPeek();
+                        }
+                      }}
+                      onContextMenu={(e) => e.preventDefault()}
+                      aria-label="Press and hold here to peek at your dice above"
+                      className={`w-full select-none touch-none flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2 transition ${
+                        isPeeking
+                          ? "border-sky-300 bg-sky-500/25 shadow-[0_0_22px_rgba(45,212,191,0.4)] scale-[0.99]"
+                          : hintPulse
+                            ? "border-sky-300 bg-sky-500/20 animate-spectral-glow"
+                            : "border-sky-400/45 bg-black/45 hover:border-sky-300/70"
+                      }`}
+                    >
+                      <span className="spectral-pad animate-spectral-glow relative inline-flex h-7 w-7 shrink-0 items-center justify-center text-sky-300">
+                        <SkullCutlassIcon className="w-3.5 h-3.5" />
+                        <Eye className="w-2.5 h-2.5 absolute -bottom-0.5 -right-0.5 text-sky-200" />
+                      </span>
+                      <span className="font-pirate text-lg leading-none spectral-text">
+                        {isPeeking ? "Release to Hide" : "Hold to Peek"}
+                      </span>
+                    </button>
+                  )}
                 </div>
               )}
-            </div>
-          </div>
+
+              {room.roundPhase === "rolling" && hasRolledThisRound && (
+                <div className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-sky-500/15 border border-sky-400/40 px-3 py-1.5 text-[11px] font-semibold text-sky-200">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-300" />
+                  Locked · waiting on {waitingForRollCount}
+                </div>
+              )}
+            </section>
+          </main>
+        )}
+
+        {/* Bottom Action Dock (pinned inside 100dvh flex column, never overlaps) */}
+        {room.roundPhase === "bidding" && (
+          <footer className="shrink-0">
+            {isMyTurn ? (
+              <BidControls
+                currentBid={room.currentBid}
+                totalDiceInPlay={totalDice}
+                wildOnes={room.settings.wildOnes}
+                allowSpotOn={room.settings.allowSpotOn}
+                onPlaceBid={handleBid}
+                onChallenge={handleChallenge}
+                busy={busy}
+              />
+            ) : (
+              <div className="driftwood-card rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-parchment truncate">
+                  Waiting for{" "}
+                  <span className="font-bold spectral-text">
+                    {activeTurnPlayer?.name ?? "next player"}
+                  </span>
+                  {room.currentBid ? ` · ${formatBidText(room.currentBid)}` : ""}
+                </p>
+
+                {isVip && (
+                  <button
+                    type="button"
+                    onClick={() => setVipDrawerOpen((prev) => !prev)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 font-mono text-[10px] font-bold text-amber-300"
+                  >
+                    <Crown className="w-3 h-3" />
+                    VIP
+                  </button>
+                )}
+              </div>
+            )}
+          </footer>
         )}
       </ScreenShake>
     </>
