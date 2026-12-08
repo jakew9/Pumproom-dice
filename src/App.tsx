@@ -9,6 +9,7 @@ import { RulesModal } from "./components/RulesModal";
 import { TvStage } from "./components/TvStage";
 import { WinnerScreen } from "./components/WinnerScreen";
 import { DEFAULT_SETTINGS, isRoomController, normalizeRoomCode } from "./game/rules";
+import { parseLocationRoute } from "./game/routing";
 import { getRoomService, isFirebaseConfigured } from "./services";
 import {
   castRoomToTv,
@@ -37,39 +38,37 @@ function isCastReceiverLocation(): boolean {
 
 function getUrlParams(): { roomCode: string; role: ClientRole | null } {
   if (typeof window === "undefined") return { roomCode: "", role: null };
-  const params = new URLSearchParams(window.location.search);
-  const roomCode = normalizeRoomCode(params.get("room") ?? "");
-  const rawRole = params.get("role");
-  const role: ClientRole | null =
-    rawRole === "tv" ? "tv" : rawRole === "player" ? "player" : null;
-  return { roomCode, role };
+  const parsed = parseLocationRoute(
+    window.location.pathname,
+    window.location.search,
+  );
+  return { roomCode: parsed.roomCode, role: parsed.role };
 }
 
 function getPageFromLocation(hasSavedSession: boolean): ActivePage {
   if (typeof window === "undefined") return "hub";
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (path === "/liars-dice" || path.startsWith("/liars-dice/")) {
-    return "liars-dice";
-  }
-  const { roomCode, role } = getUrlParams();
-  if (roomCode || role === "tv" || hasSavedSession) {
-    return "liars-dice";
-  }
+  const parsed = parseLocationRoute(
+    window.location.pathname,
+    window.location.search,
+  );
+  if (parsed.page === "liars-dice") return "liars-dice";
+  if (hasSavedSession) return "liars-dice";
   return "hub";
 }
 
 function updateUrlRoomState(roomCode: string | null, role?: ClientRole): void {
   if (typeof window === "undefined") return;
   const url = new URL(window.location.href);
-  url.pathname = "/liars-dice";
-  if (roomCode) {
+  if (roomCode && role === "tv") {
+    url.pathname = `/tv/${roomCode}`;
+    url.searchParams.delete("room");
+    url.searchParams.delete("role");
+  } else if (roomCode) {
+    url.pathname = "/liars-dice";
     url.searchParams.set("room", roomCode);
-    if (role === "tv") {
-      url.searchParams.set("role", "tv");
-    } else {
-      url.searchParams.delete("role");
-    }
+    url.searchParams.delete("role");
   } else {
+    url.pathname = "/liars-dice";
     url.searchParams.delete("room");
     url.searchParams.delete("role");
   }
@@ -109,7 +108,7 @@ function ArcadeApp() {
   const [room, setRoom] = useState<Room | null>(null);
   const [myPrivateHand, setMyPrivateHand] = useState<PlayerHand | null>(null);
   const [reconnecting, setReconnecting] = useState<boolean>(
-    Boolean(savedSession) || Boolean(initialUrl.role === "tv" && initialUrl.roomCode),
+    Boolean(savedSession) || initialUrl.role === "tv",
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -148,15 +147,16 @@ function ArcadeApp() {
   }, []);
 
   // Seamless reconnect on page refresh (both TV Stage and Phone Controller)
-  // OR direct ?room=CODE&role=tv launch!
+  // OR direct /tv, /tv/CODE, or ?room=CODE&role=tv launch!
   useEffect(() => {
     let cancelled = false;
     const stored = loadSession();
 
-    // Case 1: Explicit TV link ?room=CODE&role=tv (either fresh cast or refresh)
-    if (initialUrl.role === "tv" && initialUrl.roomCode.length === 4) {
+    // Case 1: Explicit TV route (/tv, /tv/CODE, or ?room=CODE&role=tv)
+    if (initialUrl.role === "tv") {
+      const hasCode = initialUrl.roomCode.length === 4;
       const tvMode =
-        stored && stored.roomCode === initialUrl.roomCode
+        stored && (!hasCode || stored.roomCode === initialUrl.roomCode)
           ? stored.mode
           : isFirebaseConfigured
             ? "firebase"
@@ -164,12 +164,26 @@ function ArcadeApp() {
       const svc = getRoomService(tvMode);
       (async () => {
         try {
-          const result = await svc.joinAsTv(
-            initialUrl.roomCode,
-            stored?.role === "tv" && stored.roomCode === initialUrl.roomCode
-              ? stored.uid
-              : undefined,
-          );
+          let result: { roomCode: string; uid: string };
+          if (hasCode) {
+            result = await svc.joinAsTv(
+              initialUrl.roomCode,
+              stored?.role === "tv" && stored.roomCode === initialUrl.roomCode
+                ? stored.uid
+                : undefined,
+            );
+          } else if (stored?.role === "tv" && stored.roomCode) {
+            try {
+              result = await svc.joinAsTv(stored.roomCode, stored.uid);
+            } catch {
+              clearSession();
+              result = await svc.createTvRoom();
+            }
+          } else {
+            clearSession();
+            result = await svc.createTvRoom();
+          }
+
           if (cancelled) return;
           const nextSession: SessionInfo = {
             uid: result.uid,

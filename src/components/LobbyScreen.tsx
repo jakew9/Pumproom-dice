@@ -67,8 +67,13 @@ export function LobbyScreen({
 
   const tvUrl =
     typeof window !== "undefined"
-      ? `${window.location.origin}/liars-dice?room=${room.roomCode}&role=tv`
-      : `/liars-dice?room=${room.roomCode}&role=tv`;
+      ? `${window.location.origin}/tv/${room.roomCode}`
+      : `/tv/${room.roomCode}`;
+
+  const shortTvHost =
+    typeof window !== "undefined"
+      ? `${window.location.host}/tv/${room.roomCode}`
+      : `play.pumproom.democrat/tv/${room.roomCode}`;
 
   const copyText = async (text: string, which: "code" | "link") => {
     try {
@@ -253,15 +258,21 @@ export function LobbyScreen({
         )}
 
         {!room.tvHostUid && (
-          <a
-            href={tvUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 transition"
-          >
-            <Monitor className="w-3.5 h-3.5 text-amber-400" />
-            Open 16:9 Captain&apos;s Cabin TV in New Window
-          </a>
+          <div className="mt-2.5 space-y-1.5">
+            <a
+              href={tvUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 transition"
+            >
+              <Monitor className="w-3.5 h-3.5 text-amber-400" />
+              Open 16:9 Captain&apos;s Cabin TV in New Window
+            </a>
+            <p className="text-center font-mono text-[11px] text-slate-400">
+              TV browser URL:{" "}
+              <span className="text-amber-300 select-all">{shortTvHost}</span>
+            </p>
+          </div>
         )}
       </section>
 
