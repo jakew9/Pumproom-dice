@@ -184,7 +184,7 @@ export function LobbyScreen({
                 />
               </div>
               <p className="mt-2 font-display text-[10px] font-bold uppercase tracking-[0.18em] ink-soft text-center">
-                Scan chart to board ship
+                Scan to Join
               </p>
             </div>
           </div>
@@ -250,13 +250,6 @@ export function LobbyScreen({
           )
         )}
 
-        {mode === "firebase" && castState?.sdkChecked && !castState.sdkAvailable && !room.tvHostUid && (
-          <p className="mt-2.5 rounded-xl border border-[#25332e] bg-black/25 px-3 py-2 text-[11px] text-slate-400 text-center">
-            Chromecast button needs <span className="text-parchment">Android Chrome</span> or{" "}
-            <span className="text-parchment">Desktop Chrome</span> (not supported by iPhone browsers).
-          </p>
-        )}
-
         {!room.tvHostUid && (
           <div className="mt-2.5 space-y-1.5">
             <a
@@ -266,10 +259,10 @@ export function LobbyScreen({
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 px-3 text-xs font-semibold text-amber-200 hover:bg-amber-500/15 transition"
             >
               <Monitor className="w-3.5 h-3.5 text-amber-400" />
-              Open 16:9 Captain&apos;s Cabin TV in New Window
+              Open TV Stage
             </a>
             <p className="text-center font-mono text-[11px] text-slate-400">
-              TV browser URL:{" "}
+              TV URL:{" "}
               <span className="text-amber-300 select-all">{shortTvHost}</span>
             </p>
           </div>

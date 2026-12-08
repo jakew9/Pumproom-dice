@@ -159,15 +159,9 @@ export function LandingScreen({
               <DieSvg value={6} size="md" />
             </div>
           </div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.34em] text-sky-300/80 mb-1.5">
-            Cursed Tables of Isla de Muerta
-          </p>
           <h1 className="font-pirate text-5xl sm:text-6xl gold-leaf leading-none">
             Liar&apos;s Dice
           </h1>
-          <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xs mx-auto">
-            Cursed bone cups. Whispered bluffs. Wager yer soul around the table.
-          </p>
         </div>
 
         {error && (
@@ -203,20 +197,12 @@ export function LandingScreen({
               type="button"
               disabled={busy}
               onClick={() => void onHostOnTv()}
-              className="gold-button group w-full flex items-center justify-between rounded-2xl px-6 py-5 text-left disabled:opacity-50 active:scale-[0.985] transition"
+              className="gold-button group w-full flex items-center justify-between rounded-2xl px-6 py-4 text-left disabled:opacity-50 active:scale-[0.985] transition"
             >
-              <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#3a2004]/85">
-                  CAPTAIN&apos;S CABIN · BIG-SCREEN MODE
-                </p>
-                <p className="font-pirate text-2xl leading-tight mt-0.5 text-[#1c1004]">
-                  {busy ? "Raise the Mast..." : "Host on TV"}
-                </p>
-                <p className="text-xs font-medium text-[#2c1905]/85 mt-0.5">
-                  16:9 galleon stage with QR chart — crew plays on their phones
-                </p>
-              </div>
-              <Monitor className="w-7 h-7 shrink-0 text-[#2b1703] transition-transform group-hover:scale-110" />
+              <span className="font-pirate text-2xl leading-tight text-[#1c1004]">
+                {busy ? "Launching..." : "Host on TV"}
+              </span>
+              <Monitor className="w-6 h-6 shrink-0 text-[#2b1703] transition-transform group-hover:scale-110" />
             </button>
 
             {firebaseAvailable && castState?.sdkAvailable && onCastToTv && (
@@ -226,47 +212,25 @@ export function LandingScreen({
                 onClick={() => void onCastToTv()}
                 className="driftwood-card group w-full flex items-center justify-between rounded-2xl !border-sky-400/40 px-6 py-4 text-left text-parchment hover:!border-sky-300/70 disabled:opacity-50 active:scale-[0.985] transition"
               >
-                <div>
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sky-300/90">
-                    CHROMECAST TO TV
-                  </p>
-                  <p className="font-display text-lg font-bold leading-tight text-parchment mt-0.5">
-                    {castState.isConnecting
-                      ? "Connectin' to Chromecast..."
-                      : castState.isConnected && castState.deviceName
-                        ? `Cast to ${castState.deviceName}`
-                        : "Cast to Chromecast"}
-                  </p>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Beam the Captain&apos;s Cabin to yer TV and join from phones
-                  </p>
-                </div>
+                <span className="font-display text-lg font-bold leading-tight text-parchment">
+                  {castState.isConnecting
+                    ? "Connecting..."
+                    : castState.isConnected && castState.deviceName
+                      ? `Cast to ${castState.deviceName}`
+                      : "Cast to Chromecast"}
+                </span>
                 <Cast className="w-6 h-6 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
               </button>
-            )}
-
-            {firebaseAvailable && castState?.sdkChecked && !castState.sdkAvailable && (
-              <p className="rounded-xl border border-[#25332e] bg-black/25 px-3.5 py-2.5 text-[11px] text-slate-400 leading-relaxed">
-                <strong className="text-sky-300">Want to Chromecast from phone?</strong>{" "}
-                Works in <strong className="text-parchment">Android Chrome</strong> or{" "}
-                <strong className="text-parchment">Desktop Chrome</strong> (iPhone/iPad browsers
-                don&apos;t support Chromecast web casting).
-              </p>
             )}
 
             <button
               type="button"
               onClick={() => setView("join")}
-              className="driftwood-card group w-full flex items-center justify-between rounded-2xl px-6 py-5 text-left text-parchment hover:border-amber-400/45 active:scale-[0.985] transition"
+              className="driftwood-card group w-full flex items-center justify-between rounded-2xl px-6 py-4 text-left text-parchment hover:border-amber-400/45 active:scale-[0.985] transition"
             >
-              <div>
-                <p className="font-display text-lg font-bold leading-tight text-parchment">
-                  Join on Phone
-                </p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Enter the 4-letter ship seal to claim yer secret bone cup
-                </p>
-              </div>
+              <span className="font-display text-lg font-bold leading-tight text-parchment">
+                Join on Phone
+              </span>
               <LogIn className="w-6 h-6 shrink-0 text-amber-400 transition-transform group-hover:translate-x-0.5" />
             </button>
 
@@ -275,24 +239,19 @@ export function LandingScreen({
               onClick={() => setView("solo")}
               className="driftwood-card group w-full flex items-center justify-between rounded-2xl !border-sky-400/40 px-6 py-4 text-left text-parchment hover:!border-sky-300/70 shadow-[0_0_24px_rgba(20,184,166,0.16)] active:scale-[0.985] transition"
             >
-              <div>
-                <p className="font-display text-lg font-bold leading-tight text-sky-200">
-                  Play Solo vs Ghost Crew
-                </p>
-                <p className="text-xs text-sky-300/75 mt-0.5">
-                  Summon cursed computer buccaneers to test yer luck alone
-                </p>
-              </div>
-              <Bot className="w-7 h-7 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
+              <span className="font-display text-lg font-bold leading-tight text-sky-200">
+                Play Solo vs Computer
+              </span>
+              <Bot className="w-6 h-6 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
             </button>
 
             <button
               type="button"
               onClick={() => setView("create")}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#2a3833] bg-studio-elevated/85 px-4 py-3 text-xs font-medium text-slate-300 hover:border-amber-400/40 hover:text-parchment transition"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#2a3833] bg-studio-elevated/85 px-4 py-3 text-sm font-medium text-parchment hover:border-amber-400/40 transition"
             >
               <PlusCircle className="w-4 h-4 text-amber-400" />
-              No TV handy? Host &amp; play directly on phones
+              Host on Phone
             </button>
           </div>
         )}
@@ -310,15 +269,10 @@ export function LandingScreen({
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
-            <div>
-              <h2 className="font-pirate text-2xl spectral-text flex items-center gap-2">
-                <Bot className="w-5 h-5 text-sky-400" />
-                Play vs Ghost Crew
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Raise a table with cursed computer sailors — flesh-and-blood mates can still board too.
-              </p>
-            </div>
+            <h2 className="font-pirate text-2xl spectral-text flex items-center gap-2">
+              <Bot className="w-5 h-5 text-sky-400" />
+              Play vs Computer
+            </h2>
 
             <div>
               <label
@@ -386,14 +340,9 @@ export function LandingScreen({
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
-            <div>
-              <h2 className="font-pirate text-2xl gold-leaf">
-                Host a New Table
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Mint an Aztec seal &amp; QR chart for yer crew, or seat computer pirates right away.
-              </p>
-            </div>
+            <h2 className="font-pirate text-2xl gold-leaf">
+              Host a New Table
+            </h2>
 
             <div>
               <label
@@ -468,17 +417,10 @@ export function LandingScreen({
               <ArrowLeft className="w-3.5 h-3.5" /> Back
             </button>
 
-            <div>
-              <h2 className="font-pirate text-2xl gold-leaf flex items-center gap-2">
-                <Compass className="w-5 h-5 text-amber-400" />
-                {initialJoinCode ? `Board Ship ${initialJoinCode}` : "Board a Table"}
-              </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {initialJoinCode
-                  ? "Seal code charted from link — give yer name, sailor!"
-                  : "Carve the 4-letter seal shown on the Captain's screen."}
-              </p>
-            </div>
+            <h2 className="font-pirate text-2xl gold-leaf flex items-center gap-2">
+              <Compass className="w-5 h-5 text-amber-400" />
+              {initialJoinCode ? `Join Room ${initialJoinCode}` : "Join a Table"}
+            </h2>
 
             <div>
               <label
@@ -532,15 +474,7 @@ export function LandingScreen({
         )}
       </main>
 
-      {/* Footer Info */}
-      <footer className="w-full max-w-md text-center">
-        {mode === "demo" && (
-          <p className="text-[11px] text-slate-500 leading-relaxed">
-            Sailin&apos; in <span className="text-sky-400">Ghost Deck (Demo Mode)</span> — test
-            against computer pirates or open a second tab for local sync.
-          </p>
-        )}
-      </footer>
+      <footer className="w-full max-w-md" />
     </div>
   );
 }

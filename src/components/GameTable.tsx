@@ -312,19 +312,10 @@ export function GameTable({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <div>
-                    <h2 className="font-display text-sm font-bold text-parchment">
-                      Yer Leather Cup ({me?.diceCount ?? 0}{" "}
-                      {me?.diceCount === 1 ? "Bone" : "Bones"})
-                    </h2>
-                    <p className="text-[11px] text-amber-100/65">
-                      {isEliminated
-                        ? "Claimed by the deep — watch the reckonin' on TV"
-                        : shieldEnabled
-                          ? "Hold the bar below — bones appear above yer thumb"
-                          : "Cup tipped — shield yer phone from nearby eyes!"}
-                    </p>
-                  </div>
+                  <h2 className="font-display text-sm font-bold text-parchment">
+                    Yer Cup ({me?.diceCount ?? 0}{" "}
+                    {me?.diceCount === 1 ? "Die" : "Dice"})
+                  </h2>
 
                   {!isEliminated && hasRolledThisRound && (
                     <button
@@ -406,16 +397,12 @@ export function GameTable({
                           ))}
                         </div>
                       ) : (
-                        <div className="flex flex-col items-center justify-center gap-2 text-center">
+                        <div className="flex items-center justify-center">
                           <HiddenDicePips
                             count={myHand?.dice.length ?? me.diceCount}
                             max={room.settings.startingDice}
                             size="lg"
                           />
-                          <p className="font-mono text-[11px] text-sky-200/75">
-                            {myHand?.dice.length ?? me.diceCount} veiled{" "}
-                            {(myHand?.dice.length ?? me.diceCount) === 1 ? "bone" : "bones"} — hold bar below
-                          </p>
                         </div>
                       )}
                     </div>
@@ -444,7 +431,7 @@ export function GameTable({
                         }}
                         onContextMenu={(e) => e.preventDefault()}
                         aria-label="Press and hold here to peek at your dice above"
-                        className={`w-full select-none touch-none flex items-center justify-center gap-3 rounded-xl border px-4 py-3 transition ${
+                        className={`w-full select-none touch-none flex items-center justify-center gap-2.5 rounded-xl border px-4 py-2.5 transition ${
                           isPeeking
                             ? "border-sky-300 bg-sky-500/25 shadow-[0_0_22px_rgba(45,212,191,0.4)] scale-[0.99]"
                             : hintPulse
@@ -452,19 +439,12 @@ export function GameTable({
                               : "border-sky-400/45 bg-black/45 hover:border-sky-300/70"
                         }`}
                       >
-                        <span className="spectral-pad animate-spectral-glow relative inline-flex h-8 w-8 shrink-0 items-center justify-center text-sky-300">
-                          <SkullCutlassIcon className="w-4 h-4" />
-                          <Eye className="w-3 h-3 absolute -bottom-0.5 -right-0.5 text-sky-200" />
+                        <span className="spectral-pad animate-spectral-glow relative inline-flex h-7 w-7 shrink-0 items-center justify-center text-sky-300">
+                          <SkullCutlassIcon className="w-3.5 h-3.5" />
+                          <Eye className="w-2.5 h-2.5 absolute -bottom-0.5 -right-0.5 text-sky-200" />
                         </span>
-                        <span className="text-left">
-                          <span className="block font-pirate text-lg leading-none spectral-text">
-                            {isPeeking ? "Peeking Above — Release to Hide" : "Hold Here to Peek"}
-                          </span>
-                          <span className="block mt-0.5 text-[10px] font-mono text-amber-100/65">
-                            {isPeeking
-                              ? "Lift finger to veil yer bones"
-                              : "Dice appear clear above yer thumb"}
-                          </span>
+                        <span className="font-pirate text-lg leading-none spectral-text">
+                          {isPeeking ? "Release to Hide" : "Hold to Peek"}
                         </span>
                       </button>
                     )}
