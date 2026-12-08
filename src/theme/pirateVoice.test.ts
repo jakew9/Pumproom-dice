@@ -3,10 +3,14 @@ import {
   buildBiddingPrompt,
   buildChallengePrompt,
   buildLobbyPrompt,
+  buildOutcomeStagePrompt,
   buildRollingPrompt,
   buildWinnerPrompt,
+  resolveChallenge,
 } from "../game/rules";
+import type { PlayerHand, Room } from "../types/game";
 import {
+  formatRevealVerdict,
   pirateHeadline,
   pirateOutcomeHeadline,
   piratePrompt,
@@ -44,18 +48,62 @@ describe("Flying Dutchman voice layer", () => {
     });
   });
 
-  it("translates reveal outcome headlines and details cleanly", () => {
+  it("translates reveal outcome headlines and names who loses a die immediately", () => {
     expect(pirateOutcomeHeadline("BLUFF CAUGHT!")).toBe("BLUFF SCUTTLED!");
     expect(pirateOutcomeHeadline("BID WAS GOOD!")).toBe("THE WAGER HELD TRUE!");
     expect(pirateOutcomeHeadline("SPOT ON!!")).toBe("SPOT ON, BY THE DEEP!");
     expect(pirateOutcomeHeadline("MISSED SPOT ON!")).toBe("SPOT ON SUNK!");
 
-    expect(
-      pirateSubtext("Only 3 Fours on the table (needed 5). Alex loses a die."),
-    ).toBe("Only 3 Fours on the table (needed 5). Alex forfeits a bone.");
-    expect(
-      pirateSubtext("Exactly 3 Fours! Sam wins back +1 die."),
-    ).toBe("Exactly 3 Fours! Sam claws back +1 bone.");
+    expect(pirateHeadline("JAKE LOSES A DIE — 4 REMAINING")).toBe(
+      "JAKE LOSES A DIE — 4 LEFT!",
+    );
+    expect(pirateHeadline("JAKE IS ELIMINATED!")).toBe(
+      "JAKE LOSES THEIR LAST DIE — SENT TO THE DEEP!",
+    );
+
+    const room: Room = {
+      roomCode: "PUMP",
+      status: "playing",
+      hostId: "p1",
+      tvHostUid: null,
+      vipUid: "p1",
+      createdAt: 1,
+      updatedAt: 1,
+      settings: { startingDice: 5, wildOnes: true, allowSpotOn: true },
+      players: {
+        p1: { uid: "p1", name: "Jake", diceCount: 5, score: 0, isConnected: true, joinedAt: 1, rolledRound: 1 },
+        p2: { uid: "p2", name: "Bob", diceCount: 5, score: 0, isConnected: true, joinedAt: 2, rolledRound: 1 },
+      },
+      turnOrder: ["p1", "p2"],
+      currentTurnUid: "p1",
+      roundNumber: 1,
+      roundPhase: "reveal",
+      currentBid: { quantity: 2, face: 4, bidderUid: "p2", timestamp: 2 },
+      bidHistory: [],
+      challenge: {
+        type: "liar",
+        challengerUid: "p1",
+        bidderUid: "p2",
+        bid: { quantity: 2, face: 4 },
+        createdAt: 3,
+      },
+      revealedHands: {},
+      stagePrompt: { headline: "", subtext: "", tone: "danger" },
+      winnerUid: null,
+      lastActionText: "",
+    };
+    const hands: Record<string, PlayerHand> = {
+      p1: { uid: "p1", roundNumber: 1, dice: [4, 2, 3, 5, 6], rolledAt: 1 },
+      p2: { uid: "p2", roundNumber: 1, dice: [4, 2, 3, 5, 6], rolledAt: 1 },
+    };
+    const outcome = resolveChallenge(room, hands)!;
+    expect(formatRevealVerdict(room, outcome)).toBe("JAKE LOSES A DIE!");
+    expect(piratePrompt(buildOutcomeStagePrompt(room, outcome)).headline).toBe(
+      "JAKE LOSES A DIE — 4 LEFT!",
+    );
+    expect(pirateSubtext(outcome.detail)).toBe(
+      "There were 2 Fours on the table (bid 2). Jake loses a die.",
+    );
   });
 
   it("handles names containing apostrophes and dashes", () => {

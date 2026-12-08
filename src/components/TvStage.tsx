@@ -35,7 +35,7 @@ import {
 import { useWakeLock } from "../hooks/useWakeLock";
 import type { CastSenderSnapshot } from "../services/cast";
 import { soundFx } from "../services/soundEffects";
-import { pirateOutcomeHeadline, pirateSubtext } from "../theme/pirateVoice";
+import { formatRevealVerdict, pirateSubtext } from "../theme/pirateVoice";
 import type { GameSettings, Room } from "../types/game";
 import { DieSvg, HiddenDicePips } from "./DieSvg";
 import {
@@ -287,9 +287,10 @@ export function TvStage({
     return { total, wilds };
   }, [room.roundPhase, room.challenge, activeUids, revealedCount, revealedHands, room.settings.wildOnes]);
 
-  // Stage Director Banner prompt (switches to verdict once final cup flips!)
+  // Stage Director Banner prompt switches IMMEDIATELY as soon as hands resolve,
+  // announcing right away who loses a die while the cups lift below.
   const activeStagePrompt =
-    revealFinished && outcome
+    room.roundPhase === "reveal" && outcome
       ? buildOutcomeStagePrompt(room, outcome)
       : room.stagePrompt;
 
@@ -320,7 +321,7 @@ export function TvStage({
         <VerdictOverlay
           visible={verdictOverlayVisible}
           tone={outcome.type === "spot_on" && outcome.challengerWon ? "spectral" : "danger"}
-          headline={pirateOutcomeHeadline(outcome.headline)}
+          headline={formatRevealVerdict(room, outcome)}
           detail={pirateSubtext(outcome.detail)}
         />
       )}

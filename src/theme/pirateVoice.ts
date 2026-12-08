@@ -1,4 +1,4 @@
-import type { StagePrompt } from "../types/game";
+import type { Room, RoundOutcome, StagePrompt } from "../types/game";
 
 /**
  * Render-time "Flying Dutchman" voice layer.
@@ -47,19 +47,19 @@ const HEADLINE_RULES: Rule[] = [
   },
   {
     re: /^(.+) HIT SPOT ON — \+1 DIE \((\d+) TOTAL\)!$/,
-    to: (m) => `${m[1]} SPOKE TRUE — +1 BONE (${m[2]} TOTAL)!`,
+    to: (m) => `${m[1]} SPOKE TRUE — GAINS +1 DIE (${m[2]} TOTAL)!`,
   },
   {
     re: /^(.+) HIT SPOT ON — EVERYONE ELSE LOSES A DIE!$/,
-    to: (m) => `${m[1]} SPOKE TRUE — THE CREW EACH LOSE A BONE!`,
+    to: (m) => `${m[1]} SPOKE TRUE — EVERYONE ELSE LOSES A DIE!`,
   },
   {
     re: /^(.+) IS ELIMINATED!$/,
-    to: (m) => `${m[1]} JOINS THE DUTCHMAN'S CREW!`,
+    to: (m) => `${m[1]} LOSES THEIR LAST DIE — SENT TO THE DEEP!`,
   },
   {
     re: /^(.+) LOSES A DIE — (\d+) REMAINING$/,
-    to: (m) => `${m[1]} FORFEITS A BONE — ${m[2]} REMAIN`,
+    to: (m) => `${m[1]} LOSES A DIE — ${m[2]} LEFT!`,
   },
   {
     re: /^(.+) WINS THE TABLE!$/,
@@ -107,9 +107,8 @@ const SUBTEXT_RULES: Rule[] = [
 ];
 
 const DETAIL_PHRASES: Array<[RegExp, string]> = [
-  [/ loses a die\./g, " forfeits a bone."],
-  [/ wins back \+1 die\./g, " claws back +1 bone."],
-  [/ is at max dice, so everyone else loses 1 die!/g, " be at full hold, so the crew each lose a bone!"],
+  [/ wins back \+1 die\./g, " wins back +1 die."],
+  [/ is at max dice, so everyone else loses 1 die!/g, " is at full dice, so everyone else loses 1 die!"],
 ];
 
 function applyRules(text: string, rules: Rule[]): string | null {
@@ -140,6 +139,22 @@ export function piratePrompt(prompt: StagePrompt): StagePrompt {
     headline: pirateHeadline(prompt.headline),
     subtext: pirateSubtext(prompt.subtext),
   };
+}
+
+/** Clear immediate verdict headline naming who lost or gained dice */
+export function formatRevealVerdict(room: Room, outcome: RoundOutcome): string {
+  if (outcome.type === "spot_on" && outcome.challengerWon) {
+    const caller = (room.players[outcome.challengerUid]?.name ?? "Sailor").toUpperCase();
+    return outcome.gainerUid
+      ? `${caller} WINS +1 DIE!`
+      : "EVERYONE ELSE LOSES A DIE!";
+  }
+
+  const loserUid = outcome.loserUids[0];
+  const loser = loserUid ? room.players[loserUid] : null;
+  const loserName = (loser?.name ?? "Sailor").toUpperCase();
+  const remaining = Math.max(0, (loser?.diceCount ?? 1) - 1);
+  return remaining === 0 ? `${loserName} LOSES LAST DIE!` : `${loserName} LOSES A DIE!`;
 }
 
 /** Outcome headline translations for reveal panels */

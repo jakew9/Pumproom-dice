@@ -63,10 +63,10 @@ export function StageBanner({ prompt: rawPrompt, size = "tv" }: StageBannerProps
             <Icon className="w-4 h-4" />
           </span>
           <div className="min-w-0">
-            <p className={`font-pirate text-base leading-tight truncate ${style.headline}`}>
+            <p className={`font-pirate text-base leading-snug ${style.headline}`}>
               {prompt.headline}
             </p>
-            <p className={`text-[11px] truncate ${style.subtext}`}>{prompt.subtext}</p>
+            <p className={`text-[11px] leading-snug ${style.subtext}`}>{prompt.subtext}</p>
           </div>
         </div>
       </div>

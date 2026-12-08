@@ -106,7 +106,7 @@ export interface ChallengeFlash {
   challengerName: string;
 }
 
-export function useChallengeFlash(room: Room | null, durationMs = 1900): ChallengeFlash | null {
+export function useChallengeFlash(room: Room | null, durationMs = 1350): ChallengeFlash | null {
   const seenRef = useRef<number | null>(
     room?.roundPhase === "reveal" ? room.challenge?.createdAt ?? null : null,
   );
@@ -163,13 +163,17 @@ export function ChallengeOverlay({
   return (
     <div
       key={flash.key}
-      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center pt-16 overflow-hidden"
       aria-live="assertive"
     >
       <div
         className={`absolute inset-0 animate-ghost-flash ${isLiar ? "ghost-flash-liar" : "ghost-flash-spot"}`}
+        style={{ animationDuration: "1.35s" }}
       />
-      <div className="relative text-center px-4 animate-callout-slam">
+      <div
+        className="relative text-center px-4 animate-callout-slam"
+        style={{ animationDuration: "1.35s" }}
+      >
         <p
           className={`font-pirate leading-none ${
             size === "tv" ? "text-[9rem] xl:text-[11rem]" : "text-7xl"

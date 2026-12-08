@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bot,
   CheckCircle2,
@@ -18,9 +18,12 @@ import {
 import {
   FACE_NAMES,
   FACE_SINGULAR,
+  buildOutcomeStagePrompt,
   formatBidText,
+  getActiveUids,
   getTotalDiceInPlay,
   isRoomController,
+  resolveChallenge,
 } from "../game/rules";
 import { triggerHaptic } from "../services/session";
 import type { ChallengeType, DieFace, PlayerHand, Room } from "../types/game";
@@ -108,6 +111,20 @@ export function GameTable({
     room.roundPhase === "bidding" && room.currentTurnUid === uid && !isEliminated;
 
   const totalDice = getTotalDiceInPlay(room.players);
+  const activeUids = useMemo(() => getActiveUids(room), [room]);
+  const revealOutcome = useMemo(() => {
+    if (room.roundPhase !== "reveal" || !room.challenge) return null;
+    const hands = room.revealedHands ?? {};
+    const allLoaded =
+      activeUids.length > 0 &&
+      activeUids.every((id) => hands[id] && hands[id].roundNumber === room.roundNumber);
+    return allLoaded ? resolveChallenge(room, hands) : null;
+  }, [room, activeUids]);
+
+  const activeStagePrompt =
+    room.roundPhase === "reveal" && revealOutcome
+      ? buildOutcomeStagePrompt(room, revealOutcome)
+      : room.stagePrompt;
   const players = room.turnOrder
     .map((id) => room.players[id])
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
@@ -273,7 +290,7 @@ export function GameTable({
 
         {/* Compact Stage Director Prompt */}
         <div className="mb-3">
-          <StageBanner prompt={room.stagePrompt} size="phone" />
+          <StageBanner prompt={activeStagePrompt} size="phone" />
         </div>
 
         {/* Main Controller Body */}

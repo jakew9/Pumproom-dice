@@ -6,7 +6,11 @@ import {
   isRoomController,
   resolveChallenge,
 } from "../game/rules";
-import { pirateOutcomeHeadline, pirateSubtext } from "../theme/pirateVoice";
+import {
+  formatRevealVerdict,
+  pirateOutcomeHeadline,
+  pirateSubtext,
+} from "../theme/pirateVoice";
 import type { PlayerHand, Room } from "../types/game";
 import { DieSvg } from "./DieSvg";
 
@@ -84,9 +88,13 @@ export function RevealPanel({
                 <ShieldAlert className="w-6 h-6 text-red-400" />
               )}
               <h2 className="font-pirate text-3xl text-white">
-                {pirateOutcomeHeadline(outcome.headline)}
+                {formatRevealVerdict(room, outcome)}
               </h2>
             </div>
+
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-widest text-amber-300/90">
+              {pirateOutcomeHeadline(outcome.headline)}
+            </p>
 
             <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-black/40 border border-white/10 px-3 py-1 font-mono text-xs text-parchment">
               <span>
