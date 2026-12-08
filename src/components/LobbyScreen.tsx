@@ -245,6 +245,13 @@ export function LobbyScreen({
           )
         )}
 
+        {mode === "firebase" && castState?.sdkChecked && !castState.sdkAvailable && !room.tvHostUid && (
+          <p className="mt-2.5 rounded-xl border border-[#25332e] bg-black/25 px-3 py-2 text-[11px] text-slate-400 text-center">
+            Chromecast button needs <span className="text-parchment">Android Chrome</span> or{" "}
+            <span className="text-parchment">Desktop Chrome</span> (not supported by iPhone browsers).
+          </p>
+        )}
+
         {!room.tvHostUid && (
           <a
             href={tvUrl}

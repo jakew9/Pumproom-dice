@@ -5,8 +5,8 @@ export const CAST_APP_ID =
 
 export const CAST_NAMESPACE = "urn:x-cast:com.pumproom.dice";
 
-const CAST_SENDER_SCRIPT =
-  "https://www.gstatic.com/cast/sdk/libs/sender/1.0/cast_sender.js?loadCastFramework=1";
+export const CAST_SENDER_SCRIPT =
+  "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
 
 export type CastToReceiverMessage =
   | { type: "ATTACH_ROOM"; roomCode: string }
@@ -18,6 +18,7 @@ export type CastToSenderMessage =
   | { type: "RECEIVER_ERROR"; message: string };
 
 export interface CastSenderSnapshot {
+  sdkChecked: boolean;
   sdkAvailable: boolean;
   isConnected: boolean;
   isConnecting: boolean;
@@ -87,6 +88,7 @@ interface CastGlobalWindow extends Window {
 
 let initialized = false;
 let snapshot: CastSenderSnapshot = {
+  sdkChecked: false,
   sdkAvailable: false,
   isConnected: false,
   isConnecting: false,
@@ -144,6 +146,7 @@ function syncFromContext(): void {
   const isConnecting = castState === fw.CastState.CONNECTING;
 
   emitSnapshot({
+    sdkChecked: true,
     sdkAvailable: true,
     isConnected,
     isConnecting,
@@ -187,7 +190,7 @@ export function initCastSender(): void {
 
   win.__onGCastApiAvailable = (isAvailable: boolean) => {
     if (!isAvailable) {
-      emitSnapshot({ sdkAvailable: false });
+      emitSnapshot({ sdkChecked: true, sdkAvailable: false });
       return;
     }
     setupCastContext();
@@ -197,6 +200,9 @@ export function initCastSender(): void {
     const script = document.createElement("script");
     script.src = CAST_SENDER_SCRIPT;
     script.async = true;
+    script.onerror = () => {
+      emitSnapshot({ sdkChecked: true, sdkAvailable: false });
+    };
     document.head.appendChild(script);
   }
 }

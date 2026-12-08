@@ -245,6 +245,15 @@ export function LandingScreen({
               </button>
             )}
 
+            {firebaseAvailable && castState?.sdkChecked && !castState.sdkAvailable && (
+              <p className="rounded-xl border border-[#25332e] bg-black/25 px-3.5 py-2.5 text-[11px] text-slate-400 leading-relaxed">
+                <strong className="text-sky-300">Want to Chromecast from phone?</strong>{" "}
+                Works in <strong className="text-parchment">Android Chrome</strong> or{" "}
+                <strong className="text-parchment">Desktop Chrome</strong> (iPhone/iPad browsers
+                don&apos;t support Chromecast web casting).
+              </p>
+            )}
+
             <button
               type="button"
               onClick={() => setView("join")}
