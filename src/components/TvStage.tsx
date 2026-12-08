@@ -4,6 +4,7 @@ import {
   Anchor,
   ArrowRight,
   Bot,
+  Cast,
   CheckCircle2,
   Crown,
   Dices,
@@ -32,6 +33,7 @@ import {
   resolveChallenge,
 } from "../game/rules";
 import { useWakeLock } from "../hooks/useWakeLock";
+import type { CastSenderSnapshot } from "../services/cast";
 import { soundFx } from "../services/soundEffects";
 import { pirateOutcomeHeadline, pirateSubtext } from "../theme/pirateVoice";
 import type { GameSettings, Room } from "../types/game";
@@ -58,6 +60,9 @@ interface TvStageProps {
   onSkipAfkTurn: () => Promise<void>;
   onAdvanceAfterReveal: () => Promise<void>;
   onPlayAgain: () => Promise<void>;
+  onCastToTv?: () => Promise<void>;
+  onStopCast?: () => void;
+  castState?: CastSenderSnapshot;
   onExitTv: () => Promise<void>;
   onOpenRules: () => void;
   busy: boolean;
@@ -74,6 +79,9 @@ export function TvStage({
   onSkipAfkTurn,
   onAdvanceAfterReveal,
   onPlayAgain,
+  onCastToTv,
+  onStopCast,
+  castState,
   onExitTv,
   onOpenRules,
   busy,
@@ -367,6 +375,34 @@ export function TvStage({
                 <Sparkles className="w-3.5 h-3.5" />
                 GHOST SYNC
               </span>
+            )}
+            {onCastToTv && (
+              castState?.isConnected && castState.castRoomCode === room.roomCode ? (
+                <button
+                  type="button"
+                  onClick={onStopCast}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-500/20 px-3 py-2 text-xs font-medium text-sky-200 hover:bg-sky-500/30 transition"
+                  title="Stop casting to Chromecast"
+                >
+                  <Cast className="w-4 h-4 text-sky-300" />
+                  <span className="hidden md:inline">
+                    Castin&apos; · {castState.deviceName ?? "TV"} (Stop)
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy || castState?.isConnecting}
+                  onClick={() => void onCastToTv()}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/15 px-3 py-2 text-xs font-medium text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 transition"
+                  title="Cast this table to a Chromecast TV"
+                >
+                  <Cast className="w-4 h-4 text-sky-300" />
+                  <span className="hidden md:inline">
+                    {castState?.isConnecting ? "Castin'..." : "Cast to TV"}
+                  </span>
+                </button>
+              )
             )}
             <button
               type="button"

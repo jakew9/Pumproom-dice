@@ -2,6 +2,7 @@ import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Bot,
+  Cast,
   Check,
   Copy,
   Crown,
@@ -15,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import { isRoomController } from "../game/rules";
+import type { CastSenderSnapshot } from "../services/cast";
 import type { GameSettings, Room } from "../types/game";
 import { RoomMedallion } from "./PirateUi";
 
@@ -27,6 +29,9 @@ interface LobbyScreenProps {
   onKickPlayer: (targetUid: string) => Promise<void>;
   onUpdateSettings: (settings: GameSettings) => Promise<void>;
   onAddBot?: () => Promise<void>;
+  onCastToTv?: () => Promise<void>;
+  onStopCast?: () => void;
+  castState?: CastSenderSnapshot;
   onOpenRules: () => void;
   busy: boolean;
 }
@@ -40,6 +45,9 @@ export function LobbyScreen({
   onKickPlayer,
   onUpdateSettings,
   onAddBot,
+  onCastToTv,
+  onStopCast,
+  castState,
   onOpenRules,
   busy,
 }: LobbyScreenProps) {
@@ -202,6 +210,40 @@ export function LobbyScreen({
             )}
           </button>
         </div>
+
+        {onCastToTv && (
+          castState?.isConnected && castState.castRoomCode === room.roomCode ? (
+            <div className="mt-2.5 w-full flex items-center justify-between gap-2 rounded-xl border border-sky-400/45 bg-sky-500/15 py-2.5 px-3 text-xs text-sky-100">
+              <span className="inline-flex items-center gap-2 truncate">
+                <Cast className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                <span className="truncate">
+                  Castin&apos; to {castState.deviceName ?? "Chromecast"}
+                </span>
+              </span>
+              {onStopCast && (
+                <button
+                  type="button"
+                  onClick={onStopCast}
+                  className="shrink-0 font-mono text-[10px] uppercase text-sky-200 hover:text-white underline"
+                >
+                  Stop
+                </button>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={busy || castState?.isConnecting}
+              onClick={() => void onCastToTv()}
+              className="mt-2.5 w-full inline-flex items-center justify-center gap-2 rounded-xl border border-sky-400/40 bg-sky-500/15 py-2.5 px-3 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50 transition"
+            >
+              <Cast className="w-3.5 h-3.5 text-sky-300" />
+              {castState?.isConnecting
+                ? "Connectin' to Chromecast..."
+                : "Cast Captain's Cabin to Chromecast"}
+            </button>
+          )
+        )}
 
         {!room.tvHostUid && (
           <a

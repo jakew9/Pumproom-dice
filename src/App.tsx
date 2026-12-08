@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CastReceiver } from "./components/CastReceiver";
 import { GameTable } from "./components/GameTable";
 import { GamesHub } from "./components/GamesHub";
 import { LandingScreen } from "./components/LandingScreen";
@@ -9,6 +10,12 @@ import { TvStage } from "./components/TvStage";
 import { WinnerScreen } from "./components/WinnerScreen";
 import { DEFAULT_SETTINGS, isRoomController, normalizeRoomCode } from "./game/rules";
 import { getRoomService, isFirebaseConfigured } from "./services";
+import {
+  castRoomToTv,
+  createAndCastTvRoom,
+  stopCasting,
+  useCastSender,
+} from "./services/cast";
 import { clearSession, loadSession, saveSession } from "./services/session";
 import type {
   ChallengeType,
@@ -21,6 +28,12 @@ import type {
 } from "./types/game";
 
 type ActivePage = "hub" | "liars-dice";
+
+function isCastReceiverLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  return path === "/cast-receiver" || path.startsWith("/cast-receiver/");
+}
 
 function getUrlParams(): { roomCode: string; role: ClientRole | null } {
   if (typeof window === "undefined") return { roomCode: "", role: null };
@@ -64,8 +77,16 @@ function updateUrlRoomState(roomCode: string | null, role?: ClientRole): void {
 }
 
 export function App() {
+  if (isCastReceiverLocation()) {
+    return <CastReceiver />;
+  }
+  return <ArcadeApp />;
+}
+
+function ArcadeApp() {
   const initialUrl = useMemo(() => getUrlParams(), []);
   const savedSession = useMemo(() => loadSession(), []);
+  const castState = useCastSender(isFirebaseConfigured);
 
   const [activePage, setActivePage] = useState<ActivePage>(() =>
     getPageFromLocation(Boolean(savedSession)),
@@ -392,6 +413,30 @@ export function App() {
     });
   };
 
+  const handleCastNewTable = async () => {
+    await runAction(async () => {
+      if (!isFirebaseConfigured) {
+        throw new Error("Live Firebase config is required for Chromecast.");
+      }
+      if (mode !== "firebase") {
+        setMode("firebase");
+      }
+      const createdCode = await createAndCastTvRoom();
+      if (!createdCode) return;
+      setJoinCodePrefill(createdCode);
+      setActivePage("liars-dice");
+      if (typeof window !== "undefined") {
+        window.history.replaceState({}, "", `/liars-dice?room=${createdCode}`);
+      }
+    });
+  };
+
+  const handleCastRoom = async (roomCode: string) => {
+    await runAction(async () => {
+      await castRoomToTv(roomCode);
+    });
+  };
+
   const handleCreateRoom = async (playerName: string, botCount = 0) => {
     await runAction(async () => {
       const { roomCode, uid } = await service.createRoom(playerName);
@@ -543,6 +588,9 @@ export function App() {
               setMode(nextMode);
             }}
             onHostOnTv={handleHostOnTv}
+            onCastToTv={handleCastNewTable}
+            onStopCast={stopCasting}
+            castState={castState}
             onCreateRoom={handleCreateRoom}
             onPlaySolo={handlePlaySolo}
             onJoinRoom={handleJoinRoom}
@@ -584,6 +632,13 @@ export function App() {
           onPlayAgain={() =>
             runAction(() => activeService.playAgain(room.roomCode, session.uid))
           }
+          onCastToTv={
+            session.mode === "firebase" && castState.sdkAvailable
+              ? () => handleCastRoom(room.roomCode)
+              : undefined
+          }
+          onStopCast={stopCasting}
+          castState={castState}
           onExitTv={handleLeaveRoom}
           onOpenRules={() => setRulesOpen(true)}
           busy={busy}
@@ -611,6 +666,13 @@ export function App() {
           onAddBot={() =>
             runAction(() => activeService.addBot(room.roomCode, session.uid))
           }
+          onCastToTv={
+            session.mode === "firebase" && castState.sdkAvailable
+              ? () => handleCastRoom(room.roomCode)
+              : undefined
+          }
+          onStopCast={stopCasting}
+          castState={castState}
           onOpenRules={() => setRulesOpen(true)}
           busy={busy}
         />

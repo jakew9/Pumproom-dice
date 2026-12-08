@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import {
   Anchor,
   ArrowLeft,
   Bot,
+  Cast,
   Compass,
   LogIn,
   Monitor,
@@ -11,6 +12,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { normalizeRoomCode } from "../game/rules";
+import type { CastSenderSnapshot } from "../services/cast";
 import { DieSvg } from "./DieSvg";
 
 interface LandingScreenProps {
@@ -20,6 +22,9 @@ interface LandingScreenProps {
   firebaseAvailable: boolean;
   onModeChange: (mode: "firebase" | "demo") => void;
   onHostOnTv: () => Promise<void>;
+  onCastToTv?: () => Promise<void>;
+  onStopCast?: () => void;
+  castState?: CastSenderSnapshot;
   onCreateRoom: (playerName: string, botCount?: number) => Promise<void>;
   onPlaySolo: (playerName: string, botCount: number) => Promise<void>;
   onJoinRoom: (roomCode: string, playerName: string) => Promise<void>;
@@ -35,6 +40,9 @@ export function LandingScreen({
   firebaseAvailable,
   onModeChange,
   onHostOnTv,
+  onCastToTv,
+  onStopCast,
+  castState,
   onCreateRoom,
   onPlaySolo,
   onJoinRoom,
@@ -49,6 +57,13 @@ export function LandingScreen({
   const [botCount, setBotCount] = useState<number>(1);
   const [createBotCount, setCreateBotCount] = useState<number>(0);
   const [code, setCode] = useState(initialJoinCode);
+
+  useEffect(() => {
+    if (initialJoinCode) {
+      setCode(initialJoinCode);
+      setView("join");
+    }
+  }, [initialJoinCode]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -161,6 +176,27 @@ export function LandingScreen({
           </div>
         )}
 
+        {castState?.isConnected && castState.castRoomCode && (
+          <div className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-sky-400/45 bg-sky-500/15 px-4 py-2.5 text-xs text-sky-100 shadow-[0_0_18px_rgba(45,212,191,0.2)]">
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <Cast className="w-4 h-4 text-sky-300 shrink-0" />
+              <span className="truncate">
+                Castin&apos; <strong className="text-amber-300">{castState.castRoomCode}</strong> to{" "}
+                {castState.deviceName ?? "Chromecast"}
+              </span>
+            </span>
+            {onStopCast && (
+              <button
+                type="button"
+                onClick={onStopCast}
+                className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-sky-200 hover:text-white underline"
+              >
+                Stop
+              </button>
+            )}
+          </div>
+        )}
+
         {view === "home" && (
           <div className="space-y-3">
             <button
@@ -182,6 +218,32 @@ export function LandingScreen({
               </div>
               <Monitor className="w-7 h-7 shrink-0 text-[#2b1703] transition-transform group-hover:scale-110" />
             </button>
+
+            {firebaseAvailable && castState?.sdkAvailable && onCastToTv && (
+              <button
+                type="button"
+                disabled={busy || castState.isConnecting}
+                onClick={() => void onCastToTv()}
+                className="driftwood-card group w-full flex items-center justify-between rounded-2xl !border-sky-400/40 px-6 py-4 text-left text-parchment hover:!border-sky-300/70 disabled:opacity-50 active:scale-[0.985] transition"
+              >
+                <div>
+                  <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-sky-300/90">
+                    CHROMECAST TO TV
+                  </p>
+                  <p className="font-display text-lg font-bold leading-tight text-parchment mt-0.5">
+                    {castState.isConnecting
+                      ? "Connectin' to Chromecast..."
+                      : castState.isConnected && castState.deviceName
+                        ? `Cast to ${castState.deviceName}`
+                        : "Cast to Chromecast"}
+                  </p>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Beam the Captain&apos;s Cabin to yer TV and join from phones
+                  </p>
+                </div>
+                <Cast className="w-6 h-6 shrink-0 text-sky-400 transition-transform group-hover:scale-110" />
+              </button>
+            )}
 
             <button
               type="button"
